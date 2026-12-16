@@ -225,8 +225,10 @@
     if (currentPage < Math.ceil(filtered.length / PAGE_SIZE) - 1) { currentPage++; renderTabela(filtered); }
   }
 
-  /* ── Documentos (localStorage — metadata de certificados) ─── */
-  const DOC_KEY = uid => `zp-user-docs-${uid}`;
+  /* ── Documentos (certificados e atestados, no módulo Documentos PDF) ─── */
+  const DOC_API = '/api/documentos';
+  const DOC_TAMANHO_MAXIMO = 10 * 1024 * 1024; // igual ao limite do servidor
+  let docs = [];
   const DOC_TIPOS_ICON = {
     'Certificado de Treinamento': '🎓',
     'Termo de Confidencialidade': '🔒',
@@ -238,19 +240,33 @@
     'Outro': '📎',
   };
 
-  function getDocs(uid)      { try { return JSON.parse(localStorage.getItem(DOC_KEY(uid)) || '[]'); } catch { return []; } }
-  function saveDocs(uid, d)  { localStorage.setItem(DOC_KEY(uid), JSON.stringify(d)); }
-  function nextDocId(docs)   { return docs.length ? Math.max(...docs.map(d => d.id || 0)) + 1 : 1; }
+  function esc(v) {
+    return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
 
-  function renderDocs(uid) {
-    const docs  = getDocs(uid);
+  async function renderDocs(uid) {
     const list  = document.getElementById('docsList');
     const count = document.getElementById('tabDocsCount');
     if (!list) return;
 
+    let recebidos = [], erro = null;
+    try {
+      recebidos = await Api.get(`${DOC_API}/usuario/${uid}`);
+    } catch (err) {
+      erro = err;
+    }
+    // a resposta pode chegar depois de outro usuário já estar aberto
+    if (parseInt(document.getElementById('usuarioId').value) !== uid) return;
+    docs = recebidos;
+
     if (count) {
       count.textContent = docs.length;
       count.style.display = docs.length ? '' : 'none';
+    }
+
+    if (erro) {
+      list.innerHTML = `<p style="text-align:center;padding:32px 16px;color:var(--text-muted)">${_t('Não foi possível carregar os dados.')}</p>`;
+      return;
     }
 
     if (!docs.length) {
@@ -265,20 +281,20 @@
     const today = new Date();
     list.innerHTML = docs.map(d => {
       const icon = DOC_TIPOS_ICON[d.tipo] || '📎';
-      const venc = d.validade ? new Date(d.validade + 'T00:00:00') : null;
+      const venc = d.dataExpiracao ? new Date(d.dataExpiracao + 'T00:00:00') : null;
       const vencido  = venc && venc < today;
       const proxVenc = venc && !vencido && (venc - today) < 30 * 86400000;
-      const vencTxt  = venc ? (vencido ? `<span style="color:var(--color-danger,#ef4444);font-weight:600">Vencido em ${fmtDate(d.validade)}</span>`
-                              : proxVenc ? `<span style="color:var(--color-warning,#f59e0b)">Vence em ${fmtDate(d.validade)}</span>`
-                              : `Válido até ${fmtDate(d.validade)}`) : '';
+      const vencTxt  = venc ? (vencido ? `<span style="color:var(--color-danger,#ef4444);font-weight:600">Vencido em ${fmtDate(d.dataExpiracao)}</span>`
+                              : proxVenc ? `<span style="color:var(--color-warning,#f59e0b)">Vence em ${fmtDate(d.dataExpiracao)}</span>`
+                              : `Válido até ${fmtDate(d.dataExpiracao)}`) : '';
 
       return `<div style="display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--border-color)">
         <div style="font-size:24px;line-height:1;flex-shrink:0;padding-top:2px">${icon}</div>
         <div style="flex:1;min-width:0">
-          <div style="font-weight:600;font-size:13px">${d.nome}</div>
-          <div style="font-size:12px;color:var(--text-muted);margin-top:2px">${_t(d.tipo)} · ${fmtDate(d.data)}</div>
+          <a href="${DOC_API}/abrir/${d.id}" target="_blank" rel="noopener" style="font-weight:600;font-size:13px;word-break:break-word">${esc(d.nomeArquivo)}</a>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:2px">${d.tipo ? esc(_t(d.tipo)) + ' · ' : ''}${fmtDate(d.dataDocumento)}</div>
           ${vencTxt ? `<div style="font-size:11px;margin-top:3px">${vencTxt}</div>` : ''}
-          ${d.observacoes ? `<div style="font-size:11px;color:var(--text-muted);margin-top:2px">${d.observacoes}</div>` : ''}
+          ${d.observacoes ? `<div style="font-size:11px;color:var(--text-muted);margin-top:2px">${esc(d.observacoes)}</div>` : ''}
         </div>
         <div style="display:flex;gap:4px;flex-shrink:0">
           <button class="btn btn-ghost btn-sm" onclick="UsuariosModule.editarDoc(${uid},${d.id})" title="${_t('Editar')}">
@@ -299,19 +315,21 @@
   }
 
   function abrirModalDoc(uid, docId) {
-    const docs = getDocs(uid);
-    const doc  = docId ? docs.find(d => d.id === docId) : null;
-    document.getElementById('docEditId').value  = docId || '';
-    document.getElementById('docTipo').value    = doc?.tipo || '';
-    document.getElementById('docNome').value    = doc?.nome || '';
-    document.getElementById('docData').value    = doc?.data || '';
-    document.getElementById('docValidade').value = doc?.validade || '';
-    document.getElementById('docObs').value     = doc?.observacoes || '';
+    const doc = docId ? docs.find(d => d.id === docId) : null;
+    document.getElementById('docEditId').value   = docId || '';
+    document.getElementById('docTipo').value     = doc?.tipo || '';
+    document.getElementById('docArquivo').value  = '';
+    document.getElementById('docArquivoGroup').style.display = doc ? 'none' : ''; // editar não troca o arquivo
+    document.getElementById('docNome').value     = doc?.nomeArquivo || '';
+    document.getElementById('docData').value     = doc?.dataDocumento || '';
+    document.getElementById('docValidade').value = doc?.dataExpiracao || '';
+    document.getElementById('docObs').value      = doc?.observacoes || '';
     Modal.open('modalAnexarDoc');
   }
 
-  function salvarDoc() {
+  async function salvarDoc() {
     const tipo      = document.getElementById('docTipo').value;
+    const arquivo   = document.getElementById('docArquivo').files[0];
     const nome      = document.getElementById('docNome').value.trim();
     const data      = document.getElementById('docData').value;
     const validade  = document.getElementById('docValidade').value;
@@ -320,32 +338,46 @@
     const editId    = document.getElementById('docEditId').value;
 
     if (!tipo) { Toast.warning(_t('Selecione o tipo de documento.')); return; }
-    if (!nome) { Toast.warning(_t('Informe o nome do arquivo.')); return; }
+    if (!editId && !arquivo) { Toast.warning(_t('Selecione o arquivo.')); return; }
+    if (arquivo && arquivo.size > DOC_TAMANHO_MAXIMO) { Toast.warning(_t('O arquivo passa de 10 MB.')); return; }
     if (!data) { Toast.warning(_t('Informe a data do documento.')); return; }
 
-    let docs = getDocs(uid);
-    if (editId) {
-      const idx = docs.findIndex(d => d.id === parseInt(editId));
-      if (idx !== -1) docs[idx] = { ...docs[idx], tipo, nome, data, validade: validade || null, observacoes: obs };
-      Toast.success(_t('Documento atualizado!'));
-    } else {
-      docs.push({ id: nextDocId(docs), tipo, nome, data, validade: validade || null, observacoes: obs, anexadoEm: new Date().toISOString() });
-      Toast.success(_t('Documento anexado!'));
-    }
+    const dados = { tipo, dataDocumento: data, observacoes: obs };
+    if (validade) dados.dataExpiracao = validade;
 
-    saveDocs(uid, docs);
-    Modal.close('modalAnexarDoc');
-    renderDocs(uid);
-    switchTab('docs');
+    const btn = document.getElementById('btnSalvarDoc');
+    btn.disabled = true;
+    try {
+      if (editId) {
+        await Api.put(`${DOC_API}/${editId}`, { ...dados, nomeArquivo: nome });
+        Toast.success(_t('Documento atualizado!'));
+      } else {
+        const corpo = new FormData();
+        Object.entries({ ...dados, nome, usuarioId: uid }).forEach(([k, v]) => corpo.append(k, v));
+        corpo.append('arquivo', arquivo);
+        await Api.upload(`${DOC_API}/upload`, corpo);
+        Toast.success(_t('Documento anexado!'));
+      }
+      Modal.close('modalAnexarDoc');
+      switchTab('docs');
+      await renderDocs(uid);
+    } catch (err) {
+      Toast.error(err.message); // o formulário continua aberto
+    } finally {
+      btn.disabled = false;
+    }
   }
 
   async function excluirDoc(uid, docId) {
     const ok = await Confirm.show({ title: _t('Remover Documento'), message: _t('Confirmar remoção deste documento?'), confirmText: _t('Remover'), type: 'danger' });
     if (!ok) return;
-    const docs = getDocs(uid).filter(d => d.id !== docId);
-    saveDocs(uid, docs);
-    Toast.success(_t('Documento removido.'));
-    renderDocs(uid);
+    try {
+      await Api.del(`${DOC_API}/${docId}`);
+      Toast.success(_t('Documento removido.'));
+      await renderDocs(uid);
+    } catch (err) {
+      Toast.error(err.message);
+    }
   }
 
   /* ── Init ─────────────────────────────────────────────────── */

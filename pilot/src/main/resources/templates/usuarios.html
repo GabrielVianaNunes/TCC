@@ -316,6 +316,11 @@
     <div class="modal__body">
       <form id="docForm" novalidate>
         <input type="hidden" id="docEditId" />
+        <div class="form-group" id="docArquivoGroup">
+          <label class="form-label form-label--required">Arquivo</label>
+          <input class="form-control" type="file" id="docArquivo" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" />
+          <span class="form-hint">PDF, JPG ou PNG, até 10 MB.</span>
+        </div>
         <div class="form-group">
           <label class="form-label form-label--required">Tipo de Documento</label>
           <select class="form-control" id="docTipo" required>
@@ -331,8 +336,8 @@
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label form-label--required">Nome / Descrição do Arquivo</label>
-          <input class="form-control" type="text" id="docNome" placeholder="Ex: certificado-nr10-2024.pdf" required />
+          <label class="form-label">Nome / Descrição do Arquivo</label>
+          <input class="form-control" type="text" id="docNome" maxlength="120" placeholder="Em branco, usa o nome do arquivo" />
         </div>
         <div class="form-group">
           <label class="form-label form-label--required">Data do Documento</label>
@@ -345,7 +350,7 @@
         </div>
         <div class="form-group">
           <label class="form-label">Observações</label>
-          <input class="form-control" type="text" id="docObs" placeholder="Opcional" />
+          <input class="form-control" type="text" id="docObs" maxlength="500" placeholder="Opcional" />
         </div>
       </form>
     </div>
