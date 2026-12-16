@@ -109,6 +109,8 @@
   height: 34px;
 }
 
+.btn-icon--delete:hover { color: var(--color-danger-text); }
+
 .btn-icon-lg {
   width: 40px;
   height: 40px;
