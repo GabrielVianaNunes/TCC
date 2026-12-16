@@ -66,6 +66,7 @@ class AcessoPorPapelTest {
                 Arguments.of(HttpMethod.POST, "/api/editais"),
                 Arguments.of(HttpMethod.GET, "/servicos/relatorio-servicos/api"),
                 Arguments.of(HttpMethod.GET, "/clientes/dashboard/dados"),
+                Arguments.of(HttpMethod.GET, "/clientes/relatorio"),
                 // exclusões
                 Arguments.of(HttpMethod.DELETE, "/api/clientes/999999"),
                 Arguments.of(HttpMethod.DELETE, "/api/servicos/999999"),
@@ -94,7 +95,6 @@ class AcessoPorPapelTest {
         return Stream.of(
                 Arguments.of(HttpMethod.GET, "/clientes"),
                 Arguments.of(HttpMethod.GET, "/api/clientes"),
-                Arguments.of(HttpMethod.GET, "/clientes/relatorio"),
                 Arguments.of(HttpMethod.GET, "/eventos/dashboard"),
                 Arguments.of(HttpMethod.GET, "/kanban-estagiarios"),
                 Arguments.of(HttpMethod.DELETE, "/api/kanban-cards/999999"),
