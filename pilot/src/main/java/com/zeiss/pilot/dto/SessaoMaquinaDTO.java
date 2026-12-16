@@ -19,6 +19,7 @@ public class SessaoMaquinaDTO {
     private Double horasUso;
     private String motivo;
     private String observacao;
+    private String local;
 
     public SessaoMaquinaDTO() {}
 
@@ -32,6 +33,7 @@ public class SessaoMaquinaDTO {
         dto.setHorasUso(e.getHorasUso());
         dto.setMotivo(e.getMotivo());
         dto.setObservacao(e.getObservacao());
+        dto.setLocal(e.getLocal());
         return dto;
     }
 
@@ -51,4 +53,6 @@ public class SessaoMaquinaDTO {
     public void setMotivo(String motivo) { this.motivo = motivo; }
     public String getObservacao() { return observacao; }
     public void setObservacao(String observacao) { this.observacao = observacao; }
+    public String getLocal() { return local; }
+    public void setLocal(String local) { this.local = local; }
 }

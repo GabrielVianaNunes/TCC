@@ -77,7 +77,7 @@ class InicializacaoEmBancoVazioTest {
 
                 assertTrue(contexto.getBean(UsuarioRepository.class).existsByRoleIgnoreCase("ADMIN"),
                         "AdminInitializer deveria ter criado o admin de bootstrap");
-                assertEquals(4, contexto.getBean(MaquinaRepository.class).count(),
+                assertEquals(4, contexto.getBean(MaquinaRepository.class).countByCategoria("CMM"),
                         "MaquinaDataInitializer deveria ter cadastrado as 4 máquinas");
                 assertTrue(contexto.getBean(ClienteRepository.class).count() > 0,
                         "DataSeeder deveria ter semeado clientes depois do admin e das máquinas");

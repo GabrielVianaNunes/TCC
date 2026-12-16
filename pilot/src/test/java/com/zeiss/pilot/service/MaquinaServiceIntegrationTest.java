@@ -394,4 +394,74 @@ class MaquinaServiceIntegrationTest {
 
         assertTrue(agendamentoRepository.findById(criada.getId()).isEmpty());
     }
+
+    // ---- Scanners 3D ----
+
+    private Long idScanner(int indice) {
+        return maquinaService.listarScanners().get(indice).getId();
+    }
+
+    private SessaoMaquinaDTO retirada(LocalDateTime saida, LocalDateTime retorno) {
+        SessaoMaquinaDTO dto = new SessaoMaquinaDTO();
+        dto.setUsuario("Técnico de Teste");
+        dto.setDataLigada(saida);
+        dto.setDataDesligada(retorno);
+        dto.setLocal("Em Campo");
+        return dto;
+    }
+
+    @Test
+    void listarNaoIncluiScanners() {
+        List<Long> ids = maquinaService.listar().stream().map(MaquinaDTO::getId).toList();
+
+        maquinaService.listarScanners().forEach(s -> assertTrue(!ids.contains(s.getId())));
+    }
+
+    @Test
+    void listarScannersTrazOsDois() {
+        assertEquals(List.of("TSH2-2024-001", "ATOSQ-2023-001"),
+                maquinaService.listarScanners().stream().map(MaquinaDTO::getPatrimonioId).toList());
+    }
+
+    @Test
+    void atualizarPreservaCategoria() {
+        MaquinaDTO scanner = maquinaService.listarScanners().get(0);
+        scanner.setObservacao("revisado");
+
+        maquinaService.atualizar(scanner.getId(), scanner);
+
+        assertEquals(2, maquinaService.listarScanners().size());
+    }
+
+    @Test
+    void scannerNaoPodeSerExcluido() {
+        assertThrows(IllegalArgumentException.class, () -> maquinaService.deletar(idScanner(0)));
+    }
+
+    @Test
+    void sessaoDeScannerGuardaLocal() {
+        SessaoMaquinaDTO salva = maquinaService.criarSessao(idScanner(0), retirada(LocalDateTime.now(), null));
+
+        assertEquals("Em Campo", salva.getLocal());
+    }
+
+    @Test
+    void naoPermiteSegundaRetiradaComScannerFora() {
+        Long id = idScanner(0);
+        SessaoMaquinaDTO aberta = maquinaService.criarSessao(id, retirada(LocalDateTime.now().minusHours(2), null));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> maquinaService.criarSessao(id, retirada(LocalDateTime.now(), null)));
+        // devolver a própria retirada aberta continua permitido
+        aberta.setDataDesligada(LocalDateTime.now());
+        assertNotNull(maquinaService.atualizarSessao(aberta.getId(), aberta).getDataDesligada());
+    }
+
+    @Test
+    void naoPermiteRetornoAntesDaRetirada() {
+        LocalDateTime agora = LocalDateTime.now();
+
+        assertThrows(IllegalArgumentException.class,
+                () -> maquinaService.criarSessao(idScanner(1), retirada(agora, agora.minusHours(1))));
+    }
 }
