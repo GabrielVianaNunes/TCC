@@ -12,6 +12,8 @@ public interface DocumentoPDFRepository extends JpaRepository<DocumentoPDF, Long
 
     List<DocumentoPDF> findByUsuarioId(Long usuarioId);
 
+    boolean existsByUsuarioId(Long usuarioId);
+
     Page<DocumentoPDF> findByUsuarioIdAndStatusIgnoreCaseContainingAndNomeArquivoIgnoreCaseContaining(
             Long usuarioId, String status, String nomeArquivo, Pageable pageable
     );

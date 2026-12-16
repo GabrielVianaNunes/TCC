@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.zeiss.pilot.util.ArmazenamentoArquivos;
 import com.zeiss.pilot.dto.DocumentoMaquinaDTO;
 import com.zeiss.pilot.entity.DocumentoMaquina;
 import com.zeiss.pilot.entity.Maquina;
@@ -53,14 +54,8 @@ public class DocumentoMaquinaService {
         Maquina maquina = maquinaRepository.findById(maquinaId)
                 .orElseThrow(() -> new IllegalArgumentException("Máquina não encontrada: " + maquinaId));
 
-        String pasta = pastaBase + "/Maquina" + maquinaId;
-        Files.createDirectories(Paths.get(pasta));
-
-        String nomeArquivo = file.getOriginalFilename();
-        if (nomeArquivo == null || nomeArquivo.isBlank()) nomeArquivo = "documento.pdf";
-
-        Path destino = Paths.get(pasta + "/" + nomeArquivo);
-        Files.copy(file.getInputStream(), destino, StandardCopyOption.REPLACE_EXISTING);
+        String nomeArquivo = ArmazenamentoArquivos.nomeSeguro(file.getOriginalFilename());
+        Path destino = ArmazenamentoArquivos.salvar(file, Paths.get(pastaBase, "Maquina" + maquinaId));
 
         DocumentoMaquina doc = new DocumentoMaquina();
         doc.setMaquina(maquina);

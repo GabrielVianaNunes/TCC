@@ -14,7 +14,18 @@ public class DocumentoPDFDTO {
     private Long usuarioId;
     private String usuarioRole; // usado no front p/ verificar permissões (ADMIN/CLIENTE/STAKEHOLDER)
 
+    private String tipo;
+    private LocalDate dataDocumento;
+    private String observacoes;
+
     // Getters e Setters
+    public String getTipo() { return tipo; }
+    public void setTipo(String tipo) { this.tipo = tipo; }
+    public LocalDate getDataDocumento() { return dataDocumento; }
+    public void setDataDocumento(LocalDate dataDocumento) { this.dataDocumento = dataDocumento; }
+    public String getObservacoes() { return observacoes; }
+    public void setObservacoes(String observacoes) { this.observacoes = observacoes; }
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 

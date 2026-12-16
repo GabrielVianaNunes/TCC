@@ -69,7 +69,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/usuarios").authenticated()
                 .requestMatchers("/api/usuarios/**").hasAnyRole("ADMIN", "GESTOR")
                 .requestMatchers(HttpMethod.POST, "/api/avaliacoes").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/documentos/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.POST, "/api/documentos/**").hasAnyRole("ADMIN", "GESTOR")
                 .requestMatchers(HttpMethod.POST, "/api/eventos").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/backup/**").hasRole("ADMIN")
                 // Hierarquia por papel imposta no servidor — espelha PAGE_ROLES/PERMS

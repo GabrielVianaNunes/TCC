@@ -29,7 +29,23 @@ public class DocumentoPDF {
     @Column(name = "data_upload", nullable = false)
     private LocalDateTime dataUpload = LocalDateTime.now();
 
-    @Column(name = "data_expiracao", nullable = false)
+    @Column(length = 60)
+    private String tipo;
+
+    @Column(name = "data_documento")
+    private LocalDate dataDocumento;
+
+    @Column(length = 500)
+    private String observacoes;
+
+    public String getTipo() { return tipo; }
+    public void setTipo(String tipo) { this.tipo = tipo; }
+    public LocalDate getDataDocumento() { return dataDocumento; }
+    public void setDataDocumento(LocalDate dataDocumento) { this.dataDocumento = dataDocumento; }
+    public String getObservacoes() { return observacoes; }
+    public void setObservacoes(String observacoes) { this.observacoes = observacoes; }
+
+    @Column(name = "data_expiracao")
     private LocalDate dataExpiracao;
 
     @Column(name = "status", nullable = false)
