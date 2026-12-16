@@ -1,6 +1,7 @@
 package com.zeiss.pilot.service;
 
 import java.time.Month;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -99,8 +100,18 @@ public class EventoService {
     }
 
     // Cálculo dos relatórios de eventos
-    public EventoRelatorioDTO getRelatoriosEventos() {
-        List<Evento> eventos = eventoRepository.findAll();
+    /** @param ano ano a considerar; {@code null} soma todos os anos */
+    public EventoRelatorioDTO getRelatoriosEventos(Integer ano) {
+        List<Evento> todos = eventoRepository.findAll();
+        List<Integer> anos = todos.stream()
+                .filter(e -> e.getDataEvento() != null)
+                .map(e -> e.getDataEvento().getYear())
+                .distinct()
+                .sorted(Comparator.reverseOrder())
+                .collect(Collectors.toList());
+        List<Evento> eventos = ano == null ? todos : todos.stream()
+                .filter(e -> e.getDataEvento() != null && e.getDataEvento().getYear() == ano)
+                .collect(Collectors.toList());
 
         long totalEventos = eventos.size();
         double adesaoMedia = eventos.stream()
@@ -130,6 +141,6 @@ public class EventoService {
                                 e -> (double) e.getNumeroPresentes() / e.getNumeroConvidados() * 100)));
         adesaoMensal.replaceAll((mes, valor) -> Math.round(valor * 10.0) / 10.0);
 
-        return new EventoRelatorioDTO(totalEventos, adesaoMedia, distribuicaoMensal, adesaoMensal);
+        return new EventoRelatorioDTO(totalEventos, adesaoMedia, distribuicaoMensal, adesaoMensal, anos);
     }
 }
