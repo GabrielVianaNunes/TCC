@@ -1041,6 +1041,7 @@
     'de 12 meses':                                { 'pt-BR':'de 12 meses',                                'en':'of 12 months',                                  'de':'von 12 Monaten'                                    },
     'Eventos por Mês':                            { 'pt-BR':'Eventos por Mês',                            'en':'Events by Month',                               'de':'Veranstaltungen nach Monat'                        },
     'Distribuição Mensal':                        { 'pt-BR':'Distribuição Mensal',                        'en':'Monthly Distribution',                          'de':'Monatliche Verteilung'                             },
+    'Presença':                                   { 'pt-BR':'Presença',                                   'en':'Attendance',                                    'de':'Teilnahme'                                         },
     'Proporção de eventos por mês':               { 'pt-BR':'Proporção de eventos por mês',               'en':'Proportion of events per month',                'de':'Anteil der Veranstaltungen pro Monat'               },
     'Detalhamento por Mês':                       { 'pt-BR':'Detalhamento por Mês',                       'en':'Breakdown by Month',                            'de':'Aufschlüsselung nach Monat'                        },
 
