@@ -136,7 +136,10 @@ public class Amostra {
     private String status;
     private LocalDate dataDevRealizada;
     @Column(columnDefinition = "TEXT")
-    private String termoAnexo;
+    private String termoAnexo; // caminho no servidor; nunca vai para o navegador
+    private String termoAnexoNome;
+    private String termoAnexoObs;
+    private LocalDate termoAnexoData;
 
     public Amostra() {}
 
@@ -302,4 +305,10 @@ public class Amostra {
     public void setDataDevRealizada(LocalDate dataDevRealizada) { this.dataDevRealizada = dataDevRealizada; }
     public String getTermoAnexo() { return termoAnexo; }
     public void setTermoAnexo(String termoAnexo) { this.termoAnexo = termoAnexo; }
+    public String getTermoAnexoNome() { return termoAnexoNome; }
+    public void setTermoAnexoNome(String v) { this.termoAnexoNome = v; }
+    public String getTermoAnexoObs() { return termoAnexoObs; }
+    public void setTermoAnexoObs(String v) { this.termoAnexoObs = v; }
+    public LocalDate getTermoAnexoData() { return termoAnexoData; }
+    public void setTermoAnexoData(LocalDate v) { this.termoAnexoData = v; }
 }

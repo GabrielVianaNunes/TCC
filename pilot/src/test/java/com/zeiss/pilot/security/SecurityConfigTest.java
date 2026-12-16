@@ -405,10 +405,8 @@ class SecurityConfigTest {
 
     /**
      * /clientes/relatorio (ranking de receita por cliente) fica sob um prefixo
-     * de URL diferente de /api/clientes — protegido só pela regra catch-all
-     * anyRequest().authenticated() do SecurityConfig, sem regra própria. Mesma
-     * cobertura de dupla ponta (anônimo x autenticado) já existente para
-     * /api/clientes.
+     * de URL diferente de /api/clientes. Traz valores, então é só de Gestor e
+     * Admin, como o dashboard de clientes.
      */
     @Test
     void clientesRelatorioSemAutenticacaoRedirecionaParaLogin() throws Exception {
@@ -419,7 +417,21 @@ class SecurityConfigTest {
 
     @Test
     @WithMockUser(roles = "ESTAGIARIO")
-    void clientesRelatorioAutenticadoComQualquerPapelRetorna200() throws Exception {
+    void clientesRelatorioComoEstagiarioRetorna403() throws Exception {
+        mockMvc.perform(get("/clientes/relatorio"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(roles = "TECNICO")
+    void clientesRelatorioComoTecnicoRetorna403() throws Exception {
+        mockMvc.perform(get("/clientes/relatorio"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(roles = "GESTOR")
+    void clientesRelatorioComoGestorRetorna200() throws Exception {
         mockMvc.perform(get("/clientes/relatorio"))
                 .andExpect(status().isOk());
     }
