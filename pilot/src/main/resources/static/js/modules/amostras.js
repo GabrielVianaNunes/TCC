@@ -686,7 +686,8 @@
     try {
       const a = allAmostras.find(x => x.id === devItemId);
       if (!a) return;
-      const updated = { ...a, status: 'Devolvida', dataDevRealizada: data };
+      const updated = { ...a, status: 'Devolvida', dataDevRealizada: data, respDevolucao: responsavel };
+      if (obs) updated.obsDevolucao = obs;
       if (obs) updated.observacao = (a.observacao ? a.observacao + ' | ' : '') + `Dev. por ${responsavel}: ${obs}`;
       await Api.put(`${API_AMOSTRAS}/${devItemId}`, updated);
       Toast.success(_t('Devolução registrada com sucesso!'));
@@ -761,6 +762,7 @@
         <tr><td style="width:40%"><strong>Data de Entrada</strong></td><td>${fmtDate(a.dataEntrada)}</td></tr>
         <tr><td><strong>Devolução Prevista</strong></td><td>${fmtDate(a.dataDevPrevista)}</td></tr>
         <tr><td><strong>Devolução Realizada</strong></td><td>${fmtDate(a.dataDevRealizada)}</td></tr>
+        ${a.respDevolucao ? `<tr><td><strong>Responsável pela Devolução</strong></td><td>${esc(a.respDevolucao)}</td></tr>` : ''}
         <tr><td><strong>Local de Armazenamento</strong></td><td>${esc(a.localArmazenamento) || '—'}</td></tr>
         <tr><td><strong>Status</strong></td><td><strong>${s.label}</strong></td></tr>
         ${a.classificacao ? `<tr><td><strong>Classificação do Recebimento</strong></td><td>${esc(a.classificacao)}</td></tr>` : ''}
