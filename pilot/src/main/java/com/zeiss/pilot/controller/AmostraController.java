@@ -1,5 +1,8 @@
 package com.zeiss.pilot.controller;
 
+import java.io.IOException;
+import org.springframework.core.io.Resource;
+import org.springframework.web.multipart.MultipartFile;
 import com.zeiss.pilot.dto.AmostraDTO;
 import com.zeiss.pilot.service.AmostraService;
 import jakarta.validation.Valid;
@@ -46,6 +49,18 @@ public class AmostraController {
     @PutMapping("/{id}")
     public ResponseEntity<AmostraDTO> atualizar(@PathVariable Long id, @Valid @RequestBody AmostraDTO dto) {
         return ResponseEntity.ok(service.atualizar(id, dto));
+    }
+
+    @PostMapping("/{id}/termo")
+    public ResponseEntity<AmostraDTO> anexarTermo(@PathVariable Long id,
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(required = false) String obs) throws IOException {
+        return ResponseEntity.ok(service.anexarTermo(id, file, obs));
+    }
+
+    @GetMapping("/{id}/termo")
+    public ResponseEntity<Resource> abrirTermo(@PathVariable Long id) {
+        return service.abrirTermo(id);
     }
 
     @DeleteMapping("/{id}")
