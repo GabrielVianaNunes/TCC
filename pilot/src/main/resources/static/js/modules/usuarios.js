@@ -29,10 +29,11 @@
   const cargoLabel = (cargo) => ({
     ESTAGIARIO: _t('Estagiário'),
     GESTOR: _t('Gestor'),
+    TECNICO:     _t('Técnico'),
     DIRETOR_CEM: _t('Diretor do CEM'),
   })[(cargo || '').toUpperCase()] || (cargo || '—');
 
-  const CARGO_CLASS = { ESTAGIARIO: 'badge--neutral', GESTOR: 'badge--primary', DIRETOR_CEM: 'badge--danger' };
+  const CARGO_CLASS = { ESTAGIARIO: 'badge--neutral', TECNICO: 'badge--neutral', GESTOR: 'badge--primary', DIRETOR_CEM: 'badge--danger' };
 
   function cargoBadge(cargo) {
     const c   = (cargo || '').toUpperCase();
