@@ -16,7 +16,12 @@ public class MaquinaDataInitializer {
 
     @PostConstruct
     public void initMachines() {
-        if (maquinaRepository.count() > 0) return;
+        // CMM primeiro: o DataSeeder conta com os ids 1 a 4 num banco novo
+        if (maquinaRepository.countByCategoria(Maquina.CMM) == 0) initCmm();
+        if (maquinaRepository.countByCategoria(Maquina.SCANNER) == 0) initScanners();
+    }
+
+    private void initCmm() {
 
         maquinaRepository.save(build(
             "Zeiss Duramax HTG", "Duramax HTG", "Medição por Coordenadas (CMM)",
@@ -36,6 +41,22 @@ public class MaquinaDataInitializer {
         ));
 
         System.out.println("[INIT] 4 máquinas cadastradas.");
+    }
+
+    private void initScanners() {
+        maquinaRepository.save(scanner("T-SCAN Hawk 2", "TSH2-2024-001"));
+        maquinaRepository.save(scanner("ATOS Q", "ATOSQ-2023-001"));
+        System.out.println("[INIT] 2 scanners cadastrados.");
+    }
+
+    private Maquina scanner(String nome, String numeroSerie) {
+        Maquina m = new Maquina();
+        m.setNome(nome);
+        m.setFabricante("Carl Zeiss");
+        m.setPatrimonioId(numeroSerie);
+        m.setStatus("Ativa");
+        m.setCategoria(Maquina.SCANNER);
+        return m;
     }
 
     private Maquina build(String nome, String modelo, String tipoMedida,

@@ -33,7 +33,15 @@ public class MaquinaService {
     }
 
     public List<MaquinaDTO> listar() {
-        return maquinaRepository.findAll().stream()
+        return listarPorCategoria(Maquina.CMM);
+    }
+
+    public List<MaquinaDTO> listarScanners() {
+        return listarPorCategoria(Maquina.SCANNER);
+    }
+
+    private List<MaquinaDTO> listarPorCategoria(String categoria) {
+        return maquinaRepository.findByCategoriaOrderById(categoria).stream()
                 .map(MaquinaDTO::fromEntity)
                 .collect(Collectors.toList());
     }
@@ -48,14 +56,18 @@ public class MaquinaService {
     }
 
     public MaquinaDTO atualizar(Long id, MaquinaDTO dto) {
-        maquinaRepository.findById(id)
+        Maquina atual = maquinaRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Máquina não encontrada: " + id));
         Maquina entity = dto.toEntity();
         entity.setId(id);
+        entity.setCategoria(atual.getCategoria());
         return MaquinaDTO.fromEntity(maquinaRepository.save(entity));
     }
 
     public void deletar(Long id) {
+        if (maquinaRepository.findById(id).map(Maquina::isScanner).orElse(false)) {
+            throw new IllegalArgumentException("Scanners não podem ser excluídos.");
+        }
         maquinaRepository.deleteById(id);
     }
 
@@ -71,7 +83,9 @@ public class MaquinaService {
         Maquina maquina = maquinaRepository.findById(maquinaId)
                 .orElseThrow(() -> new RuntimeException("Máquina não encontrada: " + maquinaId));
         SessaoMaquina s = new SessaoMaquina();
+        validarUsoDeScanner(maquina, null, dto);
         s.setMaquina(maquina);
+        s.setLocal(dto.getLocal());
         s.setUsuario(dto.getUsuario());
         s.setDataLigada(dto.getDataLigada());
         s.setDataDesligada(dto.getDataDesligada());
@@ -84,6 +98,8 @@ public class MaquinaService {
     public SessaoMaquinaDTO atualizarSessao(Long id, SessaoMaquinaDTO dto) {
         SessaoMaquina existing = sessaoRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Sessão não encontrada: " + id));
+        validarUsoDeScanner(existing.getMaquina(), id, dto);
+        existing.setLocal(dto.getLocal());
         existing.setUsuario(dto.getUsuario());
         existing.setDataLigada(dto.getDataLigada());
         existing.setDataDesligada(dto.getDataDesligada());
@@ -95,6 +111,22 @@ public class MaquinaService {
 
     public void deletarSessao(Long id) {
         sessaoRepository.deleteById(id);
+    }
+
+    /** Um scanner é um só: não volta antes de sair nem sai de novo sem ter voltado. */
+    private void validarUsoDeScanner(Maquina maquina, Long sessaoId, SessaoMaquinaDTO dto) {
+        if (!maquina.isScanner()) return;
+        if (dto.getDataDesligada() != null) {
+            if (dto.getDataDesligada().isBefore(dto.getDataLigada())) {
+                throw new IllegalArgumentException("Data de retorno não pode ser anterior à retirada.");
+            }
+            return;
+        }
+        boolean jaEstaFora = sessaoRepository.findByMaquinaId(maquina.getId()).stream()
+                .anyMatch(s -> s.getDataDesligada() == null && !s.getId().equals(sessaoId));
+        if (jaEstaFora) {
+            throw new IllegalArgumentException("Este scanner já está em uso. Registre o retorno antes.");
+        }
     }
 
     // Manutenções

@@ -26,7 +26,17 @@ public class Maquina {
     @Column(length = 1000)
     private String observacao;
 
+    public static final String CMM = "CMM";
+    public static final String SCANNER = "SCANNER";
+
+    @Column(nullable = false, length = 20)
+    private String categoria = CMM;
+
     public Maquina() {}
+
+    public String getCategoria() { return categoria; }
+    public void setCategoria(String categoria) { this.categoria = categoria; }
+    public boolean isScanner() { return SCANNER.equals(categoria); }
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }

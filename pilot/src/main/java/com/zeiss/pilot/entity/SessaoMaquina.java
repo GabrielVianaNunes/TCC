@@ -26,6 +26,12 @@ public class SessaoMaquina {
     @Column(length = 1000)
     private String observacao;
 
+    @Column(length = 20)
+    private String local;
+
+    public String getLocal() { return local; }
+    public void setLocal(String local) { this.local = local; }
+
     public SessaoMaquina() {}
 
     public Long getId() { return id; }
