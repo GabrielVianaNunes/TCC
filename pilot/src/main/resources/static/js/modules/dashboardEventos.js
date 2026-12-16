@@ -1,7 +1,7 @@
 /**
  * dashboardEventos.js — Dashboard de Eventos
  * Endpoint: GET /eventos/relatorios
- * Response: { totalEventos, adesaoMedia, distribuicaoMensal: { JANUARY: n, FEBRUARY: n, ... } }
+ * Response: { totalEventos, adesaoMedia, distribuicaoMensal: { JANUARY: n, ... }, adesaoMensal: { JANUARY: pct, ... } }
  */
 (function () {
   'use strict';
@@ -149,13 +149,15 @@
   }
 
   // ─── Table ────────────────────────────────────────────────────────────────
-  function renderTable(months, total) {
+  function renderTable(months, adesaoMensal) {
     const tbody = document.getElementById('tabelaMensal');
     if (!tbody) return;
     tbody.innerHTML = '';
 
     months.forEach(d => {
-      const pct = total > 0 ? ((d.count / total) * 100).toFixed(1) : '0.0';
+      const adesao = adesaoMensal?.[d.key];
+      const pct = adesao != null ? adesao.toFixed(1) : '0.0';
+      const rotulo = adesao != null ? pct.replace('.', ',') + '%' : '—';
       tbody.insertAdjacentHTML('beforeend', `
         <tr${d.count === 0 ? ' style="opacity:0.4"' : ''}>
           <td><strong>${d.label}</strong></td>
@@ -167,7 +169,7 @@
               <div style="flex:1;height:6px;border-radius:3px;background:var(--border-color);overflow:hidden">
                 <div style="height:100%;width:${pct}%;background:var(--color-primary);border-radius:3px;transition:width .4s"></div>
               </div>
-              <span style="font-size:0.75rem;color:var(--text-muted);min-width:36px;text-align:right">${pct}%</span>
+              <span style="font-size:0.75rem;color:var(--text-muted);min-width:42px;text-align:right">${rotulo}</span>
             </div>
           </td>
         </tr>`);
@@ -183,7 +185,7 @@
       renderKPIs(data.totalEventos, data.adesaoMedia, months);
       renderChart(months);
       renderDistribution(months);
-      renderTable(months, data.totalEventos || 0);
+      renderTable(months, data.adesaoMensal);
     } catch (err) {
       console.error('dashboardEventos:', err);
       Toast.show({ type: 'error', message: _t('Erro ao carregar dashboard de eventos.') });
