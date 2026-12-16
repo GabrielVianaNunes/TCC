@@ -242,7 +242,7 @@
               <option value="GESTOR">Gestor</option>
               <option value="DIRETOR_CEM">Diretor do CEM</option>
             </select>
-            <span class="form-hint">O cargo define as permissões padrão. Ajuste-as na aba Permissões.</span>
+            <span class="form-hint">O cargo define o que a pessoa pode fazer. Veja na aba Permissões.</span>
           </div>
           <div class="form-group">
             <label class="form-label form-label--required" id="senhaLabel">Senha</label>
@@ -265,35 +265,7 @@
 
         <!-- ── Aba: Permissões ── -->
         <div id="panelPerms" style="display:none">
-          <p style="font-size:12px;color:var(--text-muted);margin-bottom:16px">
-            As permissões abaixo são preenchidas automaticamente ao selecionar o cargo. Você pode personalizar individualmente.
-          </p>
-
-          <!-- Ações gerais -->
-          <div style="margin-bottom:20px">
-            <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-muted);margin-bottom:10px">Ações gerais</p>
-            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
-              <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="checkbox" id="perm_create" /> Criar registros</label>
-              <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="checkbox" id="perm_edit" /> Editar registros</label>
-              <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="checkbox" id="perm_delete" /> Excluir registros</label>
-            </div>
-          </div>
-
-          <!-- Módulos -->
-          <div style="margin-bottom:20px">
-            <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-muted);margin-bottom:10px">Módulos</p>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-              <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="checkbox" id="perm_viewEditais" /> Acessar Editais</label>
-              <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="checkbox" id="perm_viewDocumentos" /> Acessar Documentos PDF</label>
-              <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="checkbox" id="perm_viewUsuarios" /> Gerenciar Usuários</label>
-            </div>
-          </div>
-
-          <!-- Dados financeiros -->
-          <div style="margin-bottom:8px">
-            <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-muted);margin-bottom:10px">Dados financeiros</p>
-            <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="checkbox" id="perm_viewFinancial" /> Ver valores, custos e retornos financeiros</label>
-          </div>
+          <div id="permsResumo"><!-- preenchido pelo JS conforme o cargo --></div>
         </div>
 
       </form>

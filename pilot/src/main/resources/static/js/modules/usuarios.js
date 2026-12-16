@@ -104,8 +104,67 @@
       </tr>`).join('');
   }
 
+  /* ── Resumo do que cada cargo permite ─────────────────────────
+     Só informativo: quem decide o acesso é o servidor (SecurityConfig,
+     @PreAuthorize e services). Mudou uma regra lá, atualize aqui. */
+  const DIA_A_DIA = [
+    'Registrar e editar serviços, clientes, amostras, visitas, projetos, máquinas e almoxarifado',
+    'Fazer a verificação ambiental',
+    'Excluir registros de uso e agendamentos de máquinas',
+  ];
+  const SEM_GESTAO = {
+    pode: DIA_A_DIA,
+    naoPode: [
+      'Excluir os demais registros',
+      'Acessar Editais',
+      'Ver o Relatório de Serviços e o Dashboard de Clientes',
+      'Gerenciar usuários e anexar documentos a eles',
+      'Criar eventos',
+      'Acessar a tela Documentos PDF',
+      'Anexar ou remover documentos de máquinas',
+    ],
+  };
+  const RESUMO_CARGO = {
+    ESTAGIARIO: SEM_GESTAO,
+    TECNICO: SEM_GESTAO,
+    GESTOR: {
+      pode: [...DIA_A_DIA.slice(0, 2), // 'Excluir registros' já cobre os de máquinas
+        'Excluir registros',
+        'Acessar Editais',
+        'Ver o Relatório de Serviços e o Dashboard de Clientes',
+        'Gerenciar usuários Estagiário e Técnico',
+        'Anexar, editar e remover documentos de usuários',
+      ],
+      naoPode: [
+        'Gerenciar usuários Gestor ou Diretor do CEM',
+        'Criar eventos',
+        'Acessar a tela Documentos PDF',
+        'Anexar ou remover documentos de máquinas',
+      ],
+    },
+    DIRETOR_CEM: { pode: ['Acesso completo, incluindo usuários, eventos, documentos e backup'], naoPode: [] },
+  };
+
+  function renderResumoCargo() {
+    const box = document.getElementById('permsResumo');
+    if (!box) return;
+    const resumo = RESUMO_CARGO[document.getElementById('cargo').value];
+    if (!resumo) {
+      box.innerHTML = `<p style="font-size:13px;color:var(--text-muted)">${_t('Selecione um cargo na aba Dados do usuário.')}</p>`;
+      return;
+    }
+    const lista = (titulo, itens, marca, cor) => !itens.length ? '' : `
+      <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-muted);margin:0 0 8px">${_t(titulo)}</p>
+      <ul style="list-style:none;padding:0;margin:0 0 18px;font-size:13px">
+        ${itens.map(item => `<li style="display:flex;gap:8px;padding:3px 0"><span style="color:${cor};font-weight:700">${marca}</span><span>${_t(item)}</span></li>`).join('')}
+      </ul>`;
+    box.innerHTML = lista('Pode', resumo.pode, '✓', 'var(--color-success,#16a34a)')
+                  + lista('Não pode', resumo.naoPode, '✕', 'var(--color-danger,#ef4444)');
+  }
+
   /* ── Tab switcher ─────────────────────────────────────────── */
   function switchTab(tab) {
+    if (tab === 'perms') renderResumoCargo(); // reflete o cargo escolhido no momento
     const tabs   = { dados: 'tabDados', perms: 'tabPerms', docs: 'tabDocs' };
     const panels = { dados: 'panelDados', perms: 'panelPerms', docs: 'panelDocs' };
     Object.keys(tabs).forEach(key => {
