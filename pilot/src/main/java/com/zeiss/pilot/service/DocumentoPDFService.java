@@ -25,6 +25,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.zeiss.pilot.util.ArmazenamentoArquivos;
 import com.zeiss.pilot.dto.DocumentoPDFDTO;
 import com.zeiss.pilot.entity.DocumentoPDF;
 import com.zeiss.pilot.entity.Usuario;
@@ -53,17 +54,8 @@ public class DocumentoPDFService {
 
         // --- armazenamento físico ---
         Long usuarioId = usuario.getId();
-        String pastaUsuario = pastaBase + "/Usuario" + usuarioId;
-        Files.createDirectories(Paths.get(pastaUsuario));
-
-        String nomeArquivo = file.getOriginalFilename();
-        if (nomeArquivo == null || nomeArquivo.isBlank()) {
-            nomeArquivo = "documento.pdf";
-        }
-        String caminhoFinal = pastaUsuario + "/" + nomeArquivo;
-
-        Path caminho = Paths.get(caminhoFinal);
-        Files.copy(file.getInputStream(), caminho, StandardCopyOption.REPLACE_EXISTING);
+        String nomeArquivo = ArmazenamentoArquivos.nomeSeguro(file.getOriginalFilename());
+        String caminhoFinal = ArmazenamentoArquivos.salvar(file, Paths.get(pastaBase, "Usuario" + usuarioId)).toString();
 
         DocumentoPDF doc = new DocumentoPDF();
         doc.setNomeArquivo(nomeArquivo);
