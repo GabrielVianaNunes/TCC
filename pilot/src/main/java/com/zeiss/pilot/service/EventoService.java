@@ -121,6 +121,15 @@ public class EventoService {
             distribuicaoMensal.put(mes, distribuicaoMensal.getOrDefault(mes, 0L) + 1);
         });
 
-        return new EventoRelatorioDTO(totalEventos, adesaoMedia, distribuicaoMensal);
+        // Mesmo cálculo da adesão média geral (média das porcentagens), por mês
+        Map<String, Double> adesaoMensal = eventos.stream()
+                .filter(e -> e.getDataEvento() != null && e.getNumeroConvidados() > 0)
+                .collect(Collectors.groupingBy(
+                        e -> e.getDataEvento().getMonth().toString(),
+                        Collectors.averagingDouble(
+                                e -> (double) e.getNumeroPresentes() / e.getNumeroConvidados() * 100)));
+        adesaoMensal.replaceAll((mes, valor) -> Math.round(valor * 10.0) / 10.0);
+
+        return new EventoRelatorioDTO(totalEventos, adesaoMedia, distribuicaoMensal, adesaoMensal);
     }
 }
