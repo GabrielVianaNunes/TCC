@@ -155,6 +155,21 @@
   z-index: var(--z-topbar);
 }
 
+/* A tela de login não carrega o layout.css, de onde vem a cor destes botões:
+   sem isto o navegador os pinta de preto, ilegíveis no tema escuro. */
+.login-topbar-actions .topbar__icon-btn {
+  color: var(--text-primary);
+  background: var(--color-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius-md);
+  cursor: pointer;
+  transition: var(--transition-fast);
+}
+
+.login-topbar-actions .topbar__icon-btn:hover {
+  background: var(--color-surface-hover);
+}
+
 .login-box {
   width: 100%;
   max-width: 420px;
