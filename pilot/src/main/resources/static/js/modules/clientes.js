@@ -76,8 +76,8 @@
         <td>${escapeHtml(c.telefone || '—')}</td>
         <td>${escapeHtml(c.email || '—')}</td>
         <td>
-          <button class="btn btn--sm" data-action="editar" data-id="${c.id}">${_t('Editar')}</button>
-          <button class="btn btn--sm btn--danger" data-action="excluir" data-id="${c.id}">${_t('Excluir')}</button>
+          <button class="btn btn-secondary btn-sm" data-action="editar" data-id="${c.id}">${_t('Editar')}</button>
+          <button class="btn btn-danger btn-sm" data-action="excluir" data-id="${c.id}">${_t('Excluir')}</button>
         </td>
       </tr>`).join('');
 
