@@ -22,8 +22,13 @@ public class VerificacaoAmbientalController {
         return ResponseEntity.ok(service.listar());
     }
 
+    @GetMapping("/responsaveis")
+    public ResponseEntity<List<String>> listarResponsaveis() {
+        return ResponseEntity.ok(service.listarResponsaveis());
+    }
+
     @PostMapping
     public ResponseEntity<VerificacaoAmbientalDTO> criar(@RequestBody VerificacaoAmbientalDTO dto) {
-        return ResponseEntity.ok(service.salvar(dto));
+        return ResponseEntity.ok(service.registrar(dto));
     }
 }
