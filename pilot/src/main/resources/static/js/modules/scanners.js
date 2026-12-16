@@ -1,82 +1,93 @@
 /* ─────────────────────────────────────────────────────────────────
    Módulo: Controle de Scanners 3D
    - Registro de retirada/retorno (T-SCAN Hawk, T-SCAN CS+, etc.)
-   - Armazenamento em localStorage: zp-scanner-logs
+   - Dados no servidor: scanners são máquinas da categoria SCANNER
+     GET /api/maquinas/scanners
+     /api/maquinas/{id}/sessoes | manutencoes | agendamentos
 ───────────────────────────────────────────────────────────────── */
 (function () {
   'use strict';
 
-  const STORAGE_KEY = 'zp-scanner-logs';
-  const MANUT_KEY   = 'zp-scanner-manut';
-  const AGEND_KEY   = 'zp-scanner-agend';
+  const BASE = '/api/maquinas';
 
   function _t(ptBR) { return window.I18n?.t(ptBR) ?? ptBR; }
-
-  const SCANNERS = [
-    { id: 'tscan-hawk2', nome: 'T-SCAN Hawk 2', tipo: 'Scanner 3D Portátil a Laser',    sn: 'TSH2-2024-001',   img: '/img/ZEISS-ScanHanwk2.jpg' },
-    { id: 'atos-q',      nome: 'ATOS Q',         tipo: 'Scanner 3D de Luz Estruturada',  sn: 'ATOSQ-2023-001',  img: '/img/solutions_atosq_product-1024x768.png' },
-  ];
-
-  let allLogs         = [];
-  let allManut        = [];
-  let allAgend        = [];
-  let filterStat      = 'todos';
-  let selectedScannerId = SCANNERS[0].id;
-
-  /* ── storage (fallback para dados demo se localStorage vazio ou sem scannerId) ── */
-  function getLogs() {
-    try {
-      const d = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-      if (!d.length) return DEMO_LOGS;
-      // se nenhum registro tem scannerId, descarta dados legados e usa demo
-      return d.some(r => r.scannerId) ? d : DEMO_LOGS;
-    } catch { return DEMO_LOGS; }
+  function esc(v) {
+    return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
-  function saveLogs(data)   { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
-  function nextId()         { return allLogs.length  ? Math.max(...allLogs.map(r => r.id  || 0)) + 1 : 1; }
 
-  function getManut() {
-    try {
-      const d = JSON.parse(localStorage.getItem(MANUT_KEY) || '[]');
-      if (!d.length) return DEMO_MANUT;
-      return d.some(r => r.scannerId) ? d : DEMO_MANUT;
-    } catch { return DEMO_MANUT; }
+  // Imagem e descrição são só apresentação, ligadas pelo número de série
+  const APRESENTACAO = {
+    'TSH2-2024-001':  { tipo: 'Scanner 3D Portátil a Laser',   img: '/img/ZEISS-ScanHanwk2.jpg' },
+    'ATOSQ-2023-001': { tipo: 'Scanner 3D de Luz Estruturada', img: '/img/solutions_atosq_product-1024x768.png' },
+  };
+  const SELECTS = ['scannerSelect', 'scannerManutScanner', 'scannerAgendScanner'];
+
+  let SCANNERS          = [];
+  let allLogs           = [];
+  let allManut          = [];
+  let allAgend          = [];
+  let filterStat        = 'todos';
+  let selectedScannerId = '';
+
+  /* ── servidor → formato usado na tela ── */
+  const paraLog   = (s, scannerId) => ({ id: s.id, scannerId, responsavel: s.usuario, local: s.local, dataRetirada: s.dataLigada, dataRetorno: s.dataDesligada, observacoes: s.observacao });
+  const paraManut = (m, scannerId) => ({ id: m.id, scannerId, tipo: m.tipo, responsavel: m.responsavel, data: m.data, proxima: m.proximaData, status: m.status, observacoes: m.observacao });
+  const paraAgend = (a, scannerId) => ({ id: a.id, scannerId, usuario: a.usuario, inicio: a.dataInicio, fim: a.dataFim, motivo: a.motivo, confirmado: a.confirmado });
+
+  async function carregarDados() {
+    const maquinas = await Api.get(`${BASE}/scanners`);
+    SCANNERS = maquinas.map(m => ({ id: String(m.id), nome: m.nome, sn: m.patrimonioId, tipo: '', ...APRESENTACAO[m.patrimonioId] }));
+    const porScanner = await Promise.all(SCANNERS.map(async ({ id }) => {
+      const [sessoes, manutencoes, agendamentos] = await Promise.all(
+        ['sessoes', 'manutencoes', 'agendamentos'].map(r => Api.get(`${BASE}/${id}/${r}`)));
+      return {
+        logs:  sessoes.map(s => paraLog(s, id)),
+        manut: manutencoes.map(m => paraManut(m, id)),
+        agend: agendamentos.map(a => paraAgend(a, id)),
+      };
+    }));
+    allLogs  = porScanner.flatMap(p => p.logs);
+    allManut = porScanner.flatMap(p => p.manut);
+    allAgend = porScanner.flatMap(p => p.agend);
+    if (!SCANNERS.some(x => x.id === selectedScannerId)) selectedScannerId = SCANNERS[0]?.id || '';
   }
-  function saveManutData(d) { localStorage.setItem(MANUT_KEY, JSON.stringify(d)); }
-  function nextManutId()    { return allManut.length ? Math.max(...allManut.map(r => r.id || 0)) + 1 : 1; }
 
-  function getAgend() {
-    try {
-      const d = JSON.parse(localStorage.getItem(AGEND_KEY) || '[]');
-      if (!d.length) return DEMO_AGEND;
-      return d.some(r => r.scannerId) ? d : DEMO_AGEND;
-    } catch { return DEMO_AGEND; }
+  function preencherSelects() {
+    SELECTS.forEach(selId => {
+      const sel = document.getElementById(selId);
+      if (!sel) return;
+      sel.length = 1; // mantém o "Selecione o scanner…"
+      SCANNERS.forEach(x => sel.add(new Option(x.nome, x.id)));
+    });
   }
-  function saveAgendData(d) { localStorage.setItem(AGEND_KEY, JSON.stringify(d)); }
-  function nextAgendId()    { return allAgend.length ? Math.max(...allAgend.map(r => r.id || 0)) + 1 : 1; }
 
-  /* ── demo data (fallback quando localStorage vazio) ── */
-  const DEMO_LOGS = [
-    { id:1, scannerId:'tscan-hawk2', responsavel:'Carlos Mendes',   local:'Em Campo',    dataRetirada:'2025-03-10T08:30', dataRetorno:'2025-03-10T17:45', observacoes:'Digitalização peças motor — cliente Bosch',      criadoEm:'2025-03-10T08:30:00Z' },
-    { id:2, scannerId:'atos-q',      responsavel:'Fernanda Lima',   local:'Laboratório', dataRetirada:'2025-03-14T09:00', dataRetorno:'2025-03-14T12:30', observacoes:'Inspeção dimensional lote #A47',                 criadoEm:'2025-03-14T09:00:00Z' },
-    { id:3, scannerId:'tscan-hawk2', responsavel:'Rafael Souza',    local:'Em Campo',    dataRetirada:'2025-03-18T07:00', dataRetorno:'2025-03-19T16:00', observacoes:'Escaneamento de turbina — planta Curitiba',       criadoEm:'2025-03-18T07:00:00Z' },
-    { id:4, scannerId:'atos-q',      responsavel:'Ana Paula Costa', local:'Laboratório', dataRetirada:'2025-03-20T13:00', dataRetorno:'2025-03-20T16:00', observacoes:'Controle de qualidade peças injetadas',           criadoEm:'2025-03-20T13:00:00Z' },
-    { id:5, scannerId:'tscan-hawk2', responsavel:'Lucas Ferreira',  local:'Em Campo',    dataRetirada:'2025-03-24T08:00', dataRetorno:null,               observacoes:'Digitalização estrutura metálica — obra campo',  criadoEm:'2025-03-24T08:00:00Z' },
-  ];
-  const DEMO_MANUT = [
-    { id:1, scannerId:'tscan-hawk2', tipo:'Revisão Geral',       responsavel:'ZEISS Brasil',  data:'2025-01-15', proxima:'2025-07-15', status:'Concluída',    observacoes:'Revisão semestral preventiva — sem anomalias'  },
-    { id:2, scannerId:'atos-q',      tipo:'Calibração',          responsavel:'ZEISS Brasil',  data:'2025-02-03', proxima:'2025-08-03', status:'Concluída',    observacoes:'Recalibração após transporte'                  },
-    { id:3, scannerId:'tscan-hawk2', tipo:'Limpeza',             responsavel:'Carlos Mendes', data:'2025-03-05', proxima:null,         status:'Concluída',    observacoes:'Limpeza das lentes e sensores após campo'      },
-    { id:4, scannerId:'atos-q',      tipo:'Revisão Geral',       responsavel:'ZEISS Brasil',  data:'2025-07-10', proxima:'2026-01-10', status:'Agendada',     observacoes:'Revisão semestral programada'                  },
-    { id:5, scannerId:'tscan-hawk2', tipo:'Troca de Componente', responsavel:'ZEISS Brasil',  data:'2025-03-20', proxima:null,         status:'Em andamento', observacoes:'Substituição do cabo USB-C do controlador'     },
-  ];
-  const DEMO_AGEND = [
-    { id:1, scannerId:'tscan-hawk2', usuario:'Rafael Souza',    inicio:'2025-03-26T08:00', fim:'2025-03-26T12:00', motivo:'Digitalização carcaça motor — lote 52',    confirmado:'true'  },
-    { id:2, scannerId:'atos-q',      usuario:'Fernanda Lima',   inicio:'2025-03-26T13:30', fim:'2025-03-26T17:00', motivo:'Inspeção peças fundidas — cliente WEG',    confirmado:'true'  },
-    { id:3, scannerId:'tscan-hawk2', usuario:'Ana Paula Costa', inicio:'2025-03-28T09:00', fim:'2025-03-28T11:00', motivo:'Medição de desvios geométricos',            confirmado:'false' },
-    { id:4, scannerId:'atos-q',      usuario:'Lucas Ferreira',  inicio:'2025-04-02T08:00', fim:'2025-04-02T16:00', motivo:'Projeto de engenharia reversa — peça X9',  confirmado:'false' },
-    { id:5, scannerId:'tscan-hawk2', usuario:'Carlos Mendes',   inicio:'2025-04-07T07:30', fim:'2025-04-08T17:00', motivo:'Digitalização em campo — planta São Paulo', confirmado:'true'  },
-  ];
+  /* ── gravação: só avisa sucesso depois que o servidor confirmou ── */
+  async function gravar(btnId, modalId, chamada, mensagem) {
+    const btn = document.getElementById(btnId);
+    btn.disabled = true; btn.textContent = _t('Salvando...');
+    try {
+      await chamada();
+      Toast.success(_t(mensagem));
+      Modal.close(modalId);
+      await load();
+    } catch (err) {
+      Toast.error(err.message);
+    } finally {
+      btn.disabled = false; btn.textContent = _t('Salvar');
+    }
+  }
+
+  async function remover(titulo, mensagem, url, sucesso) {
+    const ok = await Confirm.show({ title: _t(titulo), message: _t(mensagem), confirmText: _t('Excluir'), type: 'danger' });
+    if (!ok) return;
+    try {
+      await Api.del(url);
+      Toast.success(_t(sucesso));
+      await load();
+    } catch (err) {
+      Toast.error(err.message);
+    }
+  }
 
   /* ── date helpers ── */
   function fmtDT(iso) {
@@ -141,10 +152,15 @@
   }
 
   /* ── load & render ── */
-  function load() {
-    allLogs  = getLogs();
-    allManut = getManut();
-    allAgend = getAgend();
+  async function load() {
+    try {
+      await carregarDados();
+    } catch (err) {
+      console.error('scanners:', err);
+      Toast.error(_t('Não foi possível carregar os scanners.'));
+      return;
+    }
+    preencherSelects();
     renderCards();
     updateDetailHeader();
     renderTable();
@@ -188,7 +204,7 @@
           <div class="scanner-card__actions">
             ${inUse ? `
               <div class="scanner-card__user-info">
-                <span><strong>${active.responsavel}</strong></span>
+                <span><strong>${esc(active.responsavel)}</strong></span>
                 <span>${active.local === 'Em Campo' ? 'Em Campo' : 'Laboratório'}</span>
                 <span>Saída: ${fmtDT(active.dataRetirada)}</span>
               </div>
@@ -232,8 +248,8 @@
       return `<tr${emUso ? ' style="background:rgba(34,197,94,.04)"' : ''}>
         <td>
           <span style="display:inline-flex;align-items:center;gap:8px">
-            <span style="width:28px;height:28px;border-radius:50%;background:var(--color-primary);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0">${initials}</span>
-            ${r.responsavel}
+            <span style="width:28px;height:28px;border-radius:50%;background:var(--color-primary);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0">${esc(initials)}</span>
+            ${esc(r.responsavel)}
           </span>
         </td>
         <td>${fmtDT(r.dataRetirada)}</td>
@@ -244,7 +260,7 @@
             ? `<span class="badge badge--warning"><span class="badge-dot"></span>${_t('Em Campo')}</span>`
             : `<span class="badge badge--neutral"><span class="badge-dot"></span>${_t('Laboratório')}</span>`}
         </td>
-        <td style="color:var(--text-muted);font-size:var(--font-size-xs);max-width:200px">${r.observacoes || '—'}</td>
+        <td style="color:var(--text-muted);font-size:var(--font-size-xs);max-width:200px">${esc(r.observacoes || '—')}</td>
         <td>
           <div style="display:flex;gap:4px">
             ${emUso ? `<button class="btn btn-success btn-sm" onclick="ScannersModule.registrarRetorno(${r.id})" title="Registrar Retorno">
@@ -276,6 +292,7 @@
   function abrirModalRetirada(scannerId) {
     document.getElementById('scannerLogId').value    = '';
     document.getElementById('scannerSelect').value   = scannerId || '';
+    document.getElementById('scannerSelect').disabled = false;
     document.getElementById('scannerResp').value     = '';
     document.getElementById('scannerLocal').value    = 'Laboratório';
     document.getElementById('scannerRetirada').value = nowLocal();
@@ -292,6 +309,7 @@
     if (!r) { Toast.error(_t('Registro não encontrado.')); return; }
     document.getElementById('scannerLogId').value    = r.id;
     document.getElementById('scannerSelect').value   = r.scannerId || '';
+    document.getElementById('scannerSelect').disabled = true;
     document.getElementById('scannerResp').value     = r.responsavel || '';
     document.getElementById('scannerLocal').value    = r.local || 'Laboratório';
     document.getElementById('scannerRetirada').value = r.dataRetirada ? r.dataRetirada.slice(0,16) : '';
@@ -327,39 +345,18 @@
       Toast.warning(_t('Data de retorno não pode ser anterior à retirada.')); return;
     }
 
-    const btn = document.getElementById('btnSalvarScannerLog');
-    btn.disabled = true; btn.textContent = _t('Salvando...');
-
-    try {
-      allLogs = getLogs();
-      const id = document.getElementById('scannerLogId').value;
-
-      if (id) {
-        const idx = allLogs.findIndex(r => r.id === parseInt(id));
-        if (idx !== -1) {
-          allLogs[idx] = { ...allLogs[idx], scannerId, responsavel, local, dataRetirada, dataRetorno: dataRetorno || null, observacoes };
-          Toast.success(_t('Registro atualizado!'));
-        }
-      } else {
-        allLogs.push({ id: nextId(), scannerId, responsavel, local, dataRetirada, dataRetorno: dataRetorno || null, observacoes, criadoEm: new Date().toISOString() });
-        Toast.success(_t('Retirada registrada com sucesso!'));
-      }
-
-      saveLogs(allLogs);
-      Modal.close('modalScannerLog');
-      load();
-    } finally {
-      btn.disabled = false; btn.textContent = _t('Salvar');
-    }
+    const id = document.getElementById('scannerLogId').value;
+    const url = `${BASE}/${scannerId}/sessoes`;
+    const corpo = { usuario: responsavel, local, dataLigada: dataRetirada, dataDesligada: dataRetorno || null, observacao: observacoes };
+    gravar('btnSalvarScannerLog', 'modalScannerLog',
+      () => id ? Api.patch(`${url}/${id}`, corpo) : Api.post(url, corpo),
+      id ? 'Registro atualizado!' : 'Retirada registrada com sucesso!');
   }
 
-  async function excluir(id) {
-    const ok = await Confirm.show({ title: _t('Excluir Registro'), message: _t('Confirmar exclusão deste registro?'), confirmText: _t('Excluir'), type: 'danger' });
-    if (!ok) return;
-    allLogs = getLogs().filter(r => r.id !== id);
-    saveLogs(allLogs);
-    Toast.success(_t('Registro excluído.'));
-    load();
+  function excluir(id) {
+    const r = allLogs.find(x => x.id === id);
+    if (!r) return;
+    remover('Excluir Registro', 'Confirmar exclusão deste registro?', `${BASE}/${r.scannerId}/sessoes/${id}`, 'Registro excluído.');
   }
 
   /* ── Manutenção ── */
@@ -380,12 +377,12 @@
       const statusClass = r.status === 'Concluída' ? 'badge--success' : r.status === 'Em andamento' ? 'badge--warning' : 'badge--neutral';
       return `<tr>
         <td><strong>${scanner.nome}</strong></td>
-        <td>${_t(r.tipo)}</td>
-        <td>${r.responsavel}</td>
+        <td>${esc(_t(r.tipo))}</td>
+        <td>${esc(r.responsavel)}</td>
         <td>${r.data ? new Date(r.data + 'T00:00').toLocaleDateString(window.I18n?.lang() || 'pt-BR') : '—'}</td>
         <td>${r.proxima ? new Date(r.proxima + 'T00:00').toLocaleDateString(window.I18n?.lang() || 'pt-BR') : '—'}</td>
-        <td><span class="badge ${statusClass}"><span class="badge-dot"></span>${_t(r.status)}</span></td>
-        <td>${r.observacoes || '—'}</td>
+        <td><span class="badge ${statusClass}"><span class="badge-dot"></span>${esc(_t(r.status))}</span></td>
+        <td>${esc(r.observacoes || '—')}</td>
         <td>
           <div style="display:flex;gap:4px">
             <button class="btn btn-ghost btn-sm" onclick="ScannersModule.editarManut(${r.id})" title="Editar">
@@ -424,6 +421,7 @@
       document.getElementById('scannerManutObs').value      = '';
       document.getElementById('scannerManutModalTitle').textContent = _t('Registrar Manutenção');
     }
+    document.getElementById('scannerManutScanner').disabled = !!id;
     Modal.open('modalScannerManut');
   }
 
@@ -441,33 +439,20 @@
     if (!responsavel) { Toast.warning(_t('Informe o responsável.')); return; }
     if (!data)        { Toast.warning(_t('Informe a data realizada.')); return; }
 
-    const btn = document.getElementById('btnSalvarScannerManut');
-    btn.disabled = true; btn.textContent = _t('Salvando...');
-    try {
-      allManut = getManut();
-      const id = document.getElementById('scannerManutId').value;
-      if (id) {
-        const idx = allManut.findIndex(r => r.id === parseInt(id));
-        if (idx !== -1) { allManut[idx] = { ...allManut[idx], scannerId, tipo, responsavel, data, proxima: proxima || null, status, observacoes }; Toast.success(_t('Manutenção atualizada!')); }
-      } else {
-        allManut.push({ id: nextManutId(), scannerId, tipo, responsavel, data, proxima: proxima || null, status, observacoes, criadoEm: new Date().toISOString() });
-        Toast.success(_t('Manutenção registrada!'));
-      }
-      saveManutData(allManut);
-      Modal.close('modalScannerManut');
-      load();
-    } finally { btn.disabled = false; btn.textContent = _t('Salvar'); }
+    const id = document.getElementById('scannerManutId').value;
+    const url = `${BASE}/${scannerId}/manutencoes`;
+    const corpo = { tipo, responsavel, data, proximaData: proxima || null, status, observacao: observacoes };
+    gravar('btnSalvarScannerManut', 'modalScannerManut',
+      () => id ? Api.patch(`${url}/${id}`, corpo) : Api.post(url, corpo),
+      id ? 'Manutenção atualizada!' : 'Manutenção registrada!');
   }
 
   function editarManut(id) { abrirModalManut(id); }
 
-  async function excluirManut(id) {
-    const ok = await Confirm.show({ title: _t('Excluir Manutenção'), message: _t('Confirmar exclusão?'), confirmText: _t('Excluir'), type: 'danger' });
-    if (!ok) return;
-    allManut = getManut().filter(r => r.id !== id);
-    saveManutData(allManut);
-    Toast.success(_t('Manutenção excluída.'));
-    load();
+  function excluirManut(id) {
+    const r = allManut.find(x => x.id === id);
+    if (!r) return;
+    remover('Excluir Manutenção', 'Confirmar exclusão?', `${BASE}/${r.scannerId}/manutencoes/${id}`, 'Manutenção excluída.');
   }
 
   /* ── Agendamentos ── */
@@ -492,8 +477,8 @@
       const past = new Date(r.fim) < new Date();
       return `<div style="display:flex;justify-content:space-between;align-items:center;padding:var(--space-3) var(--space-4);border:1px solid var(--border-color);border-radius:var(--border-radius-md);margin-bottom:var(--space-2);background:var(--color-surface)">
         <div>
-          <div style="font-weight:var(--font-weight-semibold);font-size:var(--font-size-sm)">${scanner.nome} — ${r.usuario}</div>
-          <div style="font-size:var(--font-size-xs);color:var(--text-muted);margin-top:2px">${fmtDT(r.inicio)} → ${fmtDT(r.fim)}${r.motivo ? ' · ' + r.motivo : ''}</div>
+          <div style="font-weight:var(--font-weight-semibold);font-size:var(--font-size-sm)">${scanner.nome} — ${esc(r.usuario)}</div>
+          <div style="font-size:var(--font-size-xs);color:var(--text-muted);margin-top:2px">${fmtDT(r.inicio)} → ${fmtDT(r.fim)}${r.motivo ? ' · ' + esc(r.motivo) : ''}</div>
         </div>
         <div style="display:flex;align-items:center;gap:var(--space-2)">
           <span class="badge ${past ? 'badge--neutral' : confirmado ? 'badge--success' : 'badge--warning'}">
@@ -532,6 +517,7 @@
       document.getElementById('scannerAgendConfirmado').value = 'false';
       document.getElementById('scannerAgendModalTitle').textContent = _t('Novo Agendamento');
     }
+    document.getElementById('scannerAgendScanner').disabled = !!id;
     Modal.open('modalScannerAgend');
   }
 
@@ -549,33 +535,20 @@
     if (!fim)       { Toast.warning(_t('Informe a data/hora de fim.')); return; }
     if (fim <= inicio) { Toast.warning(_t('A data de fim deve ser após o início.')); return; }
 
-    const btn = document.getElementById('btnSalvarScannerAgend');
-    btn.disabled = true; btn.textContent = _t('Salvando...');
-    try {
-      allAgend = getAgend();
-      const id = document.getElementById('scannerAgendId').value;
-      if (id) {
-        const idx = allAgend.findIndex(r => r.id === parseInt(id));
-        if (idx !== -1) { allAgend[idx] = { ...allAgend[idx], scannerId, usuario, inicio, fim, motivo, confirmado }; Toast.success(_t('Agendamento atualizado!')); }
-      } else {
-        allAgend.push({ id: nextAgendId(), scannerId, usuario, inicio, fim, motivo, confirmado, criadoEm: new Date().toISOString() });
-        Toast.success(_t('Agendamento criado!'));
-      }
-      saveAgendData(allAgend);
-      Modal.close('modalScannerAgend');
-      load();
-    } finally { btn.disabled = false; btn.textContent = _t('Salvar'); }
+    const id = document.getElementById('scannerAgendId').value;
+    const url = `${BASE}/${scannerId}/agendamentos`;
+    const corpo = { usuario, dataInicio: inicio, dataFim: fim, motivo, confirmado: confirmado === 'true' };
+    gravar('btnSalvarScannerAgend', 'modalScannerAgend',
+      () => id ? Api.patch(`${url}/${id}`, corpo) : Api.post(url, corpo),
+      id ? 'Agendamento atualizado!' : 'Agendamento criado!');
   }
 
   function editarAgend(id) { abrirModalAgend(id); }
 
-  async function excluirAgend(id) {
-    const ok = await Confirm.show({ title: _t('Excluir Agendamento'), message: _t('Confirmar exclusão?'), confirmText: _t('Excluir'), type: 'danger' });
-    if (!ok) return;
-    allAgend = getAgend().filter(r => r.id !== id);
-    saveAgendData(allAgend);
-    Toast.success(_t('Agendamento excluído.'));
-    load();
+  function excluirAgend(id) {
+    const r = allAgend.find(x => x.id === id);
+    if (!r) return;
+    remover('Excluir Agendamento', 'Confirmar exclusão?', `${BASE}/${r.scannerId}/agendamentos/${id}`, 'Agendamento excluído.');
   }
 
   /* ── Scanner detail tabs ── */
