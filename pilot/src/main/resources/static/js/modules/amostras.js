@@ -253,6 +253,10 @@
             <button class="btn btn-ghost btn-sm btn-icon" title="${_t('Anexar termo assinado')}" onclick="Amos.openAnexo(${a.id})">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/></svg>
             </button>
+            ${a.termoAnexo ? `
+            <a class="btn btn-ghost btn-sm btn-icon" title="${_t('Abrir termo anexado')}" aria-label="${_t('Abrir termo anexado')}" href="${API_AMOSTRAS}/${a.id}/termo" target="_blank" rel="noopener">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </a>` : ''}
             <button class="btn btn-ghost btn-sm btn-icon" title="${_t('Editar')}" onclick="Amos.openEditar(${a.id})">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
             </button>
@@ -805,26 +809,34 @@
     const a = allAmostras.find(x => x.id === id);
     if (!a) return;
     anexoItemId = id;
-    document.getElementById('anexoInfoBox').textContent = `${a.cliente} — ${a.descricao}`;
+    document.getElementById('anexoInfoBox').textContent = `${a.cliente} — ${a.descricao}`
+      + (a.termoAnexo ? ` · ${_t('Substitui o anexo atual:')} ${a.termoAnexo.nome}` : '');
     setVal('anexoArquivo', '');
     setVal('anexoObs',     '');
     Modal.open('modalAnexo');
   }
 
-  function confirmarAnexo() {
+  async function confirmarAnexo() {
     const file = document.getElementById('anexoArquivo').files[0];
     const obs  = val('anexoObs');
     if (!file) { Toast.error(_t('Selecione um arquivo para anexar.')); return; }
 
-    const idx = allAmostras.findIndex(x => x.id === anexoItemId);
-    if (idx >= 0) {
-      allAmostras[idx].termoAnexo = { nome: file.name, tamanho: file.size, obs, dataAnexo: todayISO() };
+    const dados = new FormData();
+    dados.append('file', file);
+    dados.append('obs', obs);
+    const btn = document.getElementById('btnConfirmarAnexo');
+    btn.disabled = true;
+    try {
+      await Api.upload(`${API_AMOSTRAS}/${anexoItemId}/termo`, dados);
+      Toast.success(`"${file.name}" ${_t('Documento anexado!')}`);
+      Modal.close('modalAnexo');
+      anexoItemId = null;
+      load(currentPage);
+    } catch (err) {
+      Toast.error(err.message || _t('Erro ao anexar o termo.'));
+    } finally {
+      btn.disabled = false;
     }
-
-    Toast.success(`"${file.name}" ${_t('Documento anexado!')}`);
-    Modal.close('modalAnexo');
-    anexoItemId = null;
-    applyFilters();
   }
 
   // ── Modal Delete ──────────────────────────────────────────────────────────

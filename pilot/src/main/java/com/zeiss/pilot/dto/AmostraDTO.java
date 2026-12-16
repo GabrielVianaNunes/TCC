@@ -250,7 +250,13 @@ public class AmostraDTO {
         dto.setObservacao(e.getObservacao());
         dto.setStatus(e.getStatus());
         dto.setDataDevRealizada(e.getDataDevRealizada());
-        dto.setTermoAnexo(e.getTermoAnexo());
+        if (e.getTermoAnexo() != null) {
+            Map<String, Object> anexo = new HashMap<>();
+            anexo.put("nome", e.getTermoAnexoNome());
+            anexo.put("obs", e.getTermoAnexoObs());
+            anexo.put("data", e.getTermoAnexoData());
+            dto.setTermoAnexo(anexo);
+        }
         return dto;
     }
 

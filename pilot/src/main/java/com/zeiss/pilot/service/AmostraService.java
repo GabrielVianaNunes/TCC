@@ -1,5 +1,19 @@
 package com.zeiss.pilot.service;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.Locale;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.multipart.MultipartFile;
+import com.zeiss.pilot.util.ArmazenamentoArquivos;
 import com.zeiss.pilot.dto.AmostraDTO;
 import com.zeiss.pilot.entity.Amostra;
 import com.zeiss.pilot.entity.Cliente;
@@ -18,6 +32,9 @@ import java.util.Set;
 
 @Service
 public class AmostraService {
+
+    @Value("${storage.pdf.base-path:C:/PDFs}")
+    private String pastaBase;
 
     private static final Set<String> CARGOS_RECEBIDO_POR = Set.of("GESTOR", "TECNICO", "ESTAGIARIO");
 
@@ -67,10 +84,14 @@ public class AmostraService {
     }
 
     public AmostraDTO atualizar(Long id, AmostraDTO dto) {
-        repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Amostra não encontrada: " + id));
+        Amostra atual = buscar(id);
         Amostra entity = dto.toEntity();
         entity.setId(id);
+        // O anexo não vem do formulário: só muda pelo envio do arquivo.
+        entity.setTermoAnexo(atual.getTermoAnexo());
+        entity.setTermoAnexoNome(atual.getTermoAnexoNome());
+        entity.setTermoAnexoObs(atual.getTermoAnexoObs());
+        entity.setTermoAnexoData(atual.getTermoAnexoData());
         aplicarVinculos(entity, dto);
         return AmostraDTO.fromEntity(repository.save(entity));
     }
@@ -95,6 +116,52 @@ public class AmostraService {
         entity.setResponsavel(responsavel.getNome());
         entity.setClienteEntidade(cliente);
         entity.setCliente(cliente.getNome());
+    }
+
+    public AmostraDTO anexarTermo(Long id, MultipartFile arquivo, String obs) throws IOException {
+        Amostra amostra = buscar(id);
+        String nome = ArmazenamentoArquivos.nomeSeguro(arquivo.getOriginalFilename());
+        tipoDoTermo(nome);
+        if (arquivo.isEmpty()) {
+            throw new IllegalArgumentException("O arquivo está vazio.");
+        }
+        if (obs != null && obs.length() > 200) {
+            throw new IllegalArgumentException("A observação deve ter no máximo 200 caracteres.");
+        }
+        // Um anexo anterior continua em disco: substituir não destrói o que já foi assinado.
+        Path salvo = ArmazenamentoArquivos.salvar(arquivo, Paths.get(pastaBase, "Amostra" + id));
+        amostra.setTermoAnexo(salvo.toString());
+        amostra.setTermoAnexoNome(nome);
+        amostra.setTermoAnexoObs(obs);
+        amostra.setTermoAnexoData(LocalDate.now());
+        return AmostraDTO.fromEntity(repository.save(amostra));
+    }
+
+    public ResponseEntity<Resource> abrirTermo(Long id) {
+        Amostra amostra = buscar(id);
+        if (amostra.getTermoAnexo() == null) {
+            throw new RuntimeException("Termo não encontrado para a amostra: " + id);
+        }
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline()
+                        .filename(amostra.getTermoAnexoNome(), StandardCharsets.UTF_8).build().toString())
+                .contentType(tipoDoTermo(amostra.getTermoAnexoNome()))
+                .body(new FileSystemResource(amostra.getTermoAnexo()));
+    }
+
+    private static MediaType tipoDoTermo(String nome) {
+        String extensao = nome.substring(nome.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+        return switch (extensao) {
+            case "pdf" -> MediaType.APPLICATION_PDF;
+            case "jpg", "jpeg" -> MediaType.IMAGE_JPEG;
+            case "png" -> MediaType.IMAGE_PNG;
+            default -> throw new IllegalArgumentException("Envie um arquivo PDF, JPG ou PNG.");
+        };
+    }
+
+    private Amostra buscar(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Amostra não encontrada: " + id));
     }
 
     public void deletar(Long id) {
