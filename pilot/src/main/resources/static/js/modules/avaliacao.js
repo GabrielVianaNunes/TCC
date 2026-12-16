@@ -94,10 +94,20 @@
     };
 
     const btn = document.getElementById('btnEnviar');
+    const rotulo = btn.innerHTML;
     btn.disabled = true;
     btn.textContent = _t('Enviando...');
 
-    try { await Api.post(API, payload); } catch { saveLocal(payload); }
+    try {
+      await Api.post(API, payload);
+    } catch (err) {
+      // As respostas ficam no formulário para a pessoa tentar de novo
+      console.error('avaliacao:', err);
+      Toast.error(_t('Não foi possível enviar sua avaliação. Verifique a conexão e tente novamente.'));
+      btn.disabled = false;
+      btn.innerHTML = rotulo;
+      return;
+    }
 
     // Show success
     document.getElementById('formArea').style.display = 'none';
@@ -131,17 +141,6 @@
     if (params.get('pub') === '1') {
       document.body.classList.add('standalone');
     }
-  }
-
-  // ── Persistência local (para o dashboard ler) ─────────────────────────────
-  function saveLocal(payload) {
-    try {
-      const key  = 'zp-avaliacoes';
-      const list = JSON.parse(localStorage.getItem(key) || '[]');
-      payload.id = Date.now();
-      list.unshift(payload);
-      localStorage.setItem(key, JSON.stringify(list));
-    } catch { /* non-fatal */ }
   }
 
   // ── Init ──────────────────────────────────────────────────────────────────

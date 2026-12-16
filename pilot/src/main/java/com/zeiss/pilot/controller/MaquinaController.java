@@ -26,6 +26,11 @@ public class MaquinaController {
         return ResponseEntity.ok(service.listar());
     }
 
+    @GetMapping("/scanners")
+    public ResponseEntity<List<MaquinaDTO>> listarScanners() {
+        return ResponseEntity.ok(service.listarScanners());
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<MaquinaDTO> buscarPorId(@PathVariable Long id) {
         return ResponseEntity.ok(service.buscarPorId(id));

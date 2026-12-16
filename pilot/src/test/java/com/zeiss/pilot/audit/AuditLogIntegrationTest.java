@@ -75,7 +75,7 @@ class AuditLogIntegrationTest {
     }
 
     @Test
-    @WithMockUser(username = "auditor2.sct@zeiss.com", roles = "GESTOR")
+    @WithMockUser(username = "auditor2.sct@zeiss.com", roles = "TECNICO")
     void negacaoFinaDoPreAuthorizeEAuditada() throws Exception {
         // GET /api/documentos exige ADMIN via @PreAuthorize dentro do controller,
         // não via authorizeHttpRequests — testa o caminho de negação mais tardio.

@@ -16,6 +16,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 import com.zeiss.pilot.dto.EventoDTO;
+import com.zeiss.pilot.dto.EventoRelatorioDTO;
 import com.zeiss.pilot.entity.Evento;
 import com.zeiss.pilot.entity.Usuario;
 import com.zeiss.pilot.repository.EventoRepository;
@@ -40,16 +41,16 @@ class EventoServiceTest {
         when(eventoRepository.findAll()).thenReturn(List.of(evento(3, 1), evento(3, 2)));
 
         // (33,33% + 66,67%) / 2 = 50,0 ; um único evento 1/3 = 33,3
-        assertEquals(50.0, service.getRelatoriosEventos().getAdesaoMedia());
+        assertEquals(50.0, service.getRelatoriosEventos(null).getAdesaoMedia());
         when(eventoRepository.findAll()).thenReturn(List.of(evento(3, 1)));
-        assertEquals(33.3, service.getRelatoriosEventos().getAdesaoMedia());
+        assertEquals(33.3, service.getRelatoriosEventos(null).getAdesaoMedia());
     }
 
     @Test
     void eventoSemConvidadosFicaForaDaMediaDeAdesao() {
         when(eventoRepository.findAll()).thenReturn(List.of(evento(0, 0), evento(10, 5)));
 
-        assertEquals(50.0, service.getRelatoriosEventos().getAdesaoMedia());
+        assertEquals(50.0, service.getRelatoriosEventos(null).getAdesaoMedia());
     }
 
     @Test
@@ -61,7 +62,21 @@ class EventoServiceTest {
         when(eventoRepository.findAll())
                 .thenReturn(List.of(evento(10, 5), evento(10, 10), dezembro, semConvidados));
 
-        assertEquals(Map.of("MARCH", 75.0, "DECEMBER", 92.5), service.getRelatoriosEventos().getAdesaoMensal());
+        assertEquals(Map.of("MARCH", 75.0, "DECEMBER", 92.5), service.getRelatoriosEventos(null).getAdesaoMensal());
+    }
+
+    @Test
+    void relatorioFiltraPorAnoEListaOsAnosDisponiveis() {
+        Evento de2025 = evento(10, 2);
+        de2025.setDataEvento(LocalDate.of(2025, 3, 5));
+        when(eventoRepository.findAll()).thenReturn(List.of(de2025, evento(10, 8)));
+
+        EventoRelatorioDTO relatorio = service.getRelatoriosEventos(2026);
+
+        assertEquals(1, relatorio.getTotalEventos());
+        assertEquals(80.0, relatorio.getAdesaoMedia());
+        assertEquals(Map.of("MARCH", 80.0), relatorio.getAdesaoMensal());
+        assertEquals(List.of(2026, 2025), relatorio.getAnos());
     }
 
     @Test

@@ -10,16 +10,6 @@
 
   function _t(k) { return window.I18n?.t(k) ?? k; }
 
-  // Lista de responsáveis configuráveis
-  const RESPONSAVEIS = [
-    'Julio',
-    'Weslley',
-    'Thiago',
-    'João Vitor Mamede',
-    'Gabriel',
-    'João Vitor Araujo',
-  ];
-
   let historico = [];
 
   function saveHistoricoLocal() {
@@ -48,34 +38,26 @@
     loadHistorico();
   }
 
-  /* ── Monta opções de responsável ────────────────────────────── */
-  function buildResponsaveisOptions() {
+  /* ── Monta opções de responsável (usuários cadastrados) ─────── */
+  async function buildResponsaveisOptions() {
     const container = document.getElementById('q1Options');
     if (!container) return;
-
-    RESPONSAVEIS.forEach(nome => {
-      const lbl = document.createElement('label');
-      lbl.className = 'verif-option';
-      lbl.innerHTML = `<input type="radio" name="responsavel" value="${escapeHtml(nome)}" /> ${escapeHtml(nome)}`;
-      container.appendChild(lbl);
-    });
-
-    // Opção "Outra"
-    const lblOutra = document.createElement('label');
-    lblOutra.className = 'verif-option';
     const _t = k => window.I18n?.t(k) ?? k;
-    lblOutra.innerHTML = `<input type="radio" name="responsavel" value="__outro__" /> ${_t('Outra')}`;
-    container.appendChild(lblOutra);
 
-    container.addEventListener('change', e => {
-      const wrap = document.getElementById('q1OtherWrap');
-      if (e.target.name === 'responsavel') {
-        wrap.style.display = e.target.value === '__outro__' ? 'block' : 'none';
-        if (e.target.value !== '__outro__') {
-          document.getElementById('q1OtherInput').value = '';
-        }
-      }
-    });
+    let nomes, atual = '';
+    try {
+      nomes = await Api.get(`${API_URL}/responsaveis`);
+    } catch (err) {
+      console.error('verificacao-ambiental:', err);
+      Toast.error(_t('Não foi possível carregar os dados.'));
+      return;
+    }
+    try { atual = (await Api.get('/api/usuarios/me'))?.nome || ''; } catch { /* sem pré-seleção */ }
+
+    container.innerHTML = `<select class="verif-other-input" id="q1Responsavel">
+      <option value="">${_t('Selecione…')}</option>
+      ${nomes.map(nome => `<option value="${escapeHtml(nome)}"${nome === atual ? ' selected' : ''}>${escapeHtml(nome)}</option>`).join('')}
+    </select>`;
   }
 
   /* ── Bind de eventos ─────────────────────────────────────────── */
@@ -122,12 +104,7 @@
     let valid = true;
 
     // Q1 – responsável
-    const resp = getRadioValue('responsavel');
-    const outroInput = document.getElementById('q1OtherInput').value.trim();
-    if (!resp || (resp === '__outro__' && !outroInput)) {
-      markInvalid('q1');
-      valid = false;
-    }
+    if (!getResponsavel()) { markInvalid('q1'); valid = false; }
 
     // Q2 – período
     if (!getRadioValue('periodo')) { markInvalid('q2'); valid = false; }
@@ -297,9 +274,7 @@
   }
 
   function getResponsavel() {
-    const val = getRadioValue('responsavel');
-    if (val === '__outro__') return document.getElementById('q1OtherInput').value.trim();
-    return val;
+    return document.getElementById('q1Responsavel')?.value || '';
   }
 
   function periodoLabel(v) {

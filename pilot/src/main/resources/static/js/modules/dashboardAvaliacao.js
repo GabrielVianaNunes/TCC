@@ -328,21 +328,14 @@
     renderTabela(data);
   }
 
-  // ── Carregar dados (API + localStorage) ──────────────────────────────────
+  // ── Carregar dados ──────────────────────────────────
   async function load() {
     Skeleton.tableRows(document.getElementById('tbodyRespostas'), 5, 5);
     try {
       const resp   = await Api.get(API, { size: 5000 });
       const server = Array.isArray(resp) ? resp : (resp.content || []);
 
-      // Merge com dados enviados localmente via formulário
-      let local = [];
-      try { local = JSON.parse(localStorage.getItem('zp-avaliacoes') || '[]'); } catch { /**/ }
-
-      // Evita duplicatas por id
-      const serverIds = new Set(server.map(r => r.id));
-      const localOnly = local.filter(r => !serverIds.has(r.id));
-      allRespostas = [...server, ...localOnly];
+      allRespostas = server;
 
       buildYearSelector();
       render();
