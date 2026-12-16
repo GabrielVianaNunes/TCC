@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -49,6 +50,18 @@ class EventoServiceTest {
         when(eventoRepository.findAll()).thenReturn(List.of(evento(0, 0), evento(10, 5)));
 
         assertEquals(50.0, service.getRelatoriosEventos().getAdesaoMedia());
+    }
+
+    @Test
+    void adesaoMensalTrazMediaPorMesEOmiteMesSemConvidados() {
+        Evento dezembro = evento(40, 37);
+        dezembro.setDataEvento(LocalDate.of(2026, 12, 10));
+        Evento semConvidados = evento(0, 0);
+        semConvidados.setDataEvento(LocalDate.of(2026, 5, 2));
+        when(eventoRepository.findAll())
+                .thenReturn(List.of(evento(10, 5), evento(10, 10), dezembro, semConvidados));
+
+        assertEquals(Map.of("MARCH", 75.0, "DECEMBER", 92.5), service.getRelatoriosEventos().getAdesaoMensal());
     }
 
     @Test
