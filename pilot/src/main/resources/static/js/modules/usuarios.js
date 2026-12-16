@@ -117,7 +117,7 @@
     naoPode: [
       'Excluir os demais registros',
       'Acessar Editais',
-      'Ver o Relatório de Serviços e o Dashboard de Clientes',
+      'Ver o Relatório de Serviços, o Dashboard de Clientes e a receita por cliente',
       'Gerenciar usuários e anexar documentos a eles',
       'Criar eventos',
       'Acessar a tela Documentos PDF',
@@ -131,7 +131,7 @@
       pode: [...DIA_A_DIA.slice(0, 2), // 'Excluir registros' já cobre os de máquinas
         'Excluir registros',
         'Acessar Editais',
-        'Ver o Relatório de Serviços e o Dashboard de Clientes',
+        'Ver o Relatório de Serviços, o Dashboard de Clientes e a receita por cliente',
         'Gerenciar usuários Estagiário e Técnico',
         'Anexar, editar e remover documentos de usuários',
       ],

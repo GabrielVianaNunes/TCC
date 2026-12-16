@@ -137,6 +137,9 @@
   }
 
   async function loadRanking() {
+    // Valores são só de Gestor/Admin: o servidor responde 403 aos demais.
+    await Auth.ready();
+    if (!Auth.can('viewFinancial')) return;
     const tbody = document.getElementById('tbodyRanking');
     Skeleton.tableRows(tbody, 5, 5);
     let ranking = [];

@@ -349,7 +349,7 @@
     'Fazer a verificação ambiental': { 'pt-BR':'Fazer a verificação ambiental', 'en':'Perform the environmental check', 'de':'Die Umgebungsprüfung durchführen' },
     'Excluir registros de uso e agendamentos de máquinas': { 'pt-BR':'Excluir registros de uso e agendamentos de máquinas', 'en':'Delete machine usage records and bookings', 'de':'Nutzungsprotokolle und Buchungen der Maschinen löschen' },
     'Excluir os demais registros': { 'pt-BR':'Excluir os demais registros', 'en':'Delete other records', 'de':'Andere Einträge löschen' },
-    'Ver o Relatório de Serviços e o Dashboard de Clientes': { 'pt-BR':'Ver o Relatório de Serviços e o Dashboard de Clientes', 'en':'View the services report and client dashboard', 'de':'Auftragsbericht und Kunden-Dashboard ansehen' },
+    'Ver o Relatório de Serviços, o Dashboard de Clientes e a receita por cliente': { 'pt-BR':'Ver o Relatório de Serviços, o Dashboard de Clientes e a receita por cliente', 'en':'View the services report, client dashboard and revenue per client', 'de':'Auftragsbericht, Kunden-Dashboard und Umsatz je Kunde ansehen' },
     'Gerenciar usuários e anexar documentos a eles': { 'pt-BR':'Gerenciar usuários e anexar documentos a eles', 'en':'Manage users and attach documents to them', 'de':'Benutzer verwalten und ihnen Dokumente anhängen' },
     'Criar eventos': { 'pt-BR':'Criar eventos', 'en':'Create events', 'de':'Veranstaltungen anlegen' },
     'Acessar a tela Documentos PDF': { 'pt-BR':'Acessar a tela Documentos PDF', 'en':'Access the PDF Documents screen', 'de':'Auf die Seite PDF-Dokumente zugreifen' },

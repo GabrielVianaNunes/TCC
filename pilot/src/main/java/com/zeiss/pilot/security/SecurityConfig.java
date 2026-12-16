@@ -80,7 +80,7 @@ public class SecurityConfig {
                 .requestMatchers(
                     "/usuarios", "/editais/**", "/lista-editais", "/detalhes-edital", "/api/editais/**",
                     "/dashboard-clientes", "/dashboardServicos",
-                    "/servicos/relatorio-servicos/**", "/clientes/dashboard/**"
+                    "/servicos/relatorio-servicos/**", "/clientes/dashboard/**", "/clientes/relatorio"
                 ).hasAnyRole("ADMIN", "GESTOR")
                 // Excluir é de Gestor/Admin. Ficam de fora: kanban-cards (o
                 // KanbanCardService decide por dono) e sessões/agendamentos de
