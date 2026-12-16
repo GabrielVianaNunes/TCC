@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 
 import com.zeiss.pilot.dto.UsuarioDTO;
 import com.zeiss.pilot.entity.Usuario;
+import com.zeiss.pilot.repository.DocumentoPDFRepository;
 import com.zeiss.pilot.repository.UsuarioRepository;
 
 @Service
@@ -24,7 +25,11 @@ public class UsuarioService {
 
     private final PasswordEncoder passwordEncoder;
 
-    public UsuarioService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder) {
+    private final DocumentoPDFRepository documentoRepository;
+
+    public UsuarioService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder,
+                          DocumentoPDFRepository documentoRepository) {
+        this.documentoRepository = documentoRepository;
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
     }
@@ -79,6 +84,9 @@ public class UsuarioService {
         Usuario existente = usuarioRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
         verificarEscopoGestor(chamador, existente.getCargo());
+        if (documentoRepository.existsByUsuarioId(id)) {
+            throw new IllegalArgumentException("Este usuário tem documentos anexados. Remova-os antes de excluir.");
+        }
         usuarioRepository.deleteById(id);
     }
 
@@ -133,6 +141,11 @@ public class UsuarioService {
         return usuarioRepository.findById(id)
                 .map(this::toDTO)
                 .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
+    }
+
+    public Usuario buscarEntidade(Long id) {
+        return usuarioRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Usuário não encontrado: " + id));
     }
 
     public Usuario buscarPorEmail(String email) {

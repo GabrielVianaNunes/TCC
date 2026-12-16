@@ -9,13 +9,14 @@ import org.springframework.data.domain.Page;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -40,22 +41,36 @@ public class DocumentoPDFController {
     }
 
     @PostMapping("/upload")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GESTOR')")
     public ResponseEntity<DocumentoPDFDTO> upload(
             @RequestParam("arquivo") MultipartFile arquivo,
-            @RequestParam("dataExpiracao") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataExpiracao
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataExpiracao,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataDocumento,
+            @RequestParam(required = false) Long usuarioId,
+            @RequestParam(required = false) String tipo,
+            @RequestParam(required = false) String nome,
+            @RequestParam(required = false) String observacoes
     ) throws IOException {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        String email = auth.getName();
-        Usuario usuario = usuarioService.buscarPorEmail(email);
+        Usuario dono = usuarioId == null ? usuarioLogado() : usuarioService.buscarEntidade(usuarioId);
 
-        DocumentoPDFDTO dto = service.salvarArquivo(arquivo, dataExpiracao, usuario);
-        return ResponseEntity.ok(dto);
+        DocumentoPDFDTO dados = new DocumentoPDFDTO();
+        dados.setTipo(tipo);
+        dados.setNomeArquivo(nome);
+        dados.setDataDocumento(dataDocumento);
+        dados.setDataExpiracao(dataExpiracao);
+        dados.setObservacoes(observacoes);
+        return ResponseEntity.ok(service.salvarDocumento(arquivo, dados, dono));
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GESTOR')")
+    public DocumentoPDFDTO atualizar(@PathVariable Long id, @RequestBody DocumentoPDFDTO dados) {
+        return service.atualizar(id, dados);
     }
 
     @GetMapping("/usuario/{usuarioId}")
-    @PreAuthorize("hasRole('ADMIN')")
     public List<DocumentoPDFDTO> listarPorUsuario(@PathVariable Long usuarioId) {
+        exigirDonoOuGestao(usuarioId);
         return service.listarPorUsuario(usuarioId);
     }
 
@@ -66,7 +81,7 @@ public class DocumentoPDFController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GESTOR')")
     public ResponseEntity<Void> remover(@PathVariable Long id) {
         service.remover(id);
         return ResponseEntity.noContent().build();
@@ -95,8 +110,21 @@ public class DocumentoPDFController {
     }
 
     @GetMapping("/abrir/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Resource> abrirDocumento(@PathVariable Long id) {
+        exigirDonoOuGestao(service.donoDe(id));
         return service.abrirDocumentoComoResource(id);
+    }
+
+    private Usuario usuarioLogado() {
+        return usuarioService.buscarPorEmail(SecurityContextHolder.getContext().getAuthentication().getName());
+    }
+
+    /** Há atestado médico entre os tipos: cada um só vê o seu; Gestor e Admin veem todos. */
+    private void exigirDonoOuGestao(Long donoId) {
+        boolean gestao = SecurityContextHolder.getContext().getAuthentication().getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("ROLE_GESTOR"));
+        if (!gestao && !usuarioLogado().getId().equals(donoId)) {
+            throw new AccessDeniedException("Sem permissão para ver este documento.");
+        }
     }
 }

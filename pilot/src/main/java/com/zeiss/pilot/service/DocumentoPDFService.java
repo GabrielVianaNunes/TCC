@@ -26,6 +26,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.zeiss.pilot.util.ArmazenamentoArquivos;
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+import java.util.Map;
+import org.springframework.http.ContentDisposition;
 import com.zeiss.pilot.dto.DocumentoPDFDTO;
 import com.zeiss.pilot.entity.DocumentoPDF;
 import com.zeiss.pilot.entity.Usuario;
@@ -43,6 +47,12 @@ public class DocumentoPDFService {
     @Value("${storage.pdf.base-path:C:/PDFs}")
     private String pastaBase;
 
+    private static final Map<String, MediaType> TIPOS_PERMITIDOS = Map.of(
+            "pdf", MediaType.APPLICATION_PDF,
+            "jpg", MediaType.IMAGE_JPEG,
+            "jpeg", MediaType.IMAGE_JPEG,
+            "png", MediaType.IMAGE_PNG);
+
     public DocumentoPDFService(DocumentoPDFRepository documentoRepository) {
         this.documentoRepository = documentoRepository;
     }
@@ -51,22 +61,77 @@ public class DocumentoPDFService {
     public DocumentoPDFDTO salvarArquivo(MultipartFile file,
                                          LocalDate dataExpiracao,
                                          Usuario usuario) throws IOException {
+        DocumentoPDFDTO dados = new DocumentoPDFDTO();
+        dados.setDataExpiracao(dataExpiracao);
+        return salvarDocumento(file, dados, usuario);
+    }
+
+    /** @param dados tipo, nome, datas e observações; todos opcionais */
+    @Transactional
+    public DocumentoPDFDTO salvarDocumento(MultipartFile file, DocumentoPDFDTO dados,
+                                           Usuario usuario) throws IOException {
+        String extensao = extensaoPermitida(file.getOriginalFilename());
 
         // --- armazenamento físico ---
         Long usuarioId = usuario.getId();
-        String nomeArquivo = ArmazenamentoArquivos.nomeSeguro(file.getOriginalFilename());
+        String nomeArquivo = nomeDeExibicao(dados.getNomeArquivo(), file.getOriginalFilename(), extensao);
         String caminhoFinal = ArmazenamentoArquivos.salvar(file, Paths.get(pastaBase, "Usuario" + usuarioId)).toString();
 
         DocumentoPDF doc = new DocumentoPDF();
         doc.setNomeArquivo(nomeArquivo);
         doc.setCaminhoArquivo(caminhoFinal);
-        doc.setDataExpiracao(dataExpiracao);
+        preencher(doc, dados);
         doc.setDataUpload(LocalDateTime.now());
-        doc.setStatus(calcularStatus(dataExpiracao));
         doc.setUsuario(usuario);
 
         DocumentoPDF salvo = documentoRepository.save(doc);
         return toDTO(salvo);
+    }
+
+    @Transactional
+    public DocumentoPDFDTO atualizar(Long id, DocumentoPDFDTO dados) {
+        DocumentoPDF doc = buscar(id);
+        String extensao = extensao(doc.getCaminhoArquivo());
+        doc.setNomeArquivo(nomeDeExibicao(dados.getNomeArquivo(), doc.getNomeArquivo(), extensao));
+        preencher(doc, dados);
+        return toDTO(documentoRepository.save(doc));
+    }
+
+    public Long donoDe(Long id) {
+        return buscar(id).getUsuario().getId();
+    }
+
+    private DocumentoPDF buscar(Long id) {
+        return documentoRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Documento não encontrado: " + id));
+    }
+
+    private void preencher(DocumentoPDF doc, DocumentoPDFDTO dados) {
+        doc.setTipo(dados.getTipo());
+        doc.setDataDocumento(dados.getDataDocumento());
+        doc.setObservacoes(dados.getObservacoes());
+        doc.setDataExpiracao(dados.getDataExpiracao());
+        doc.setStatus(calcularStatus(dados.getDataExpiracao()));
+    }
+
+    private static String extensao(String nome) {
+        String n = nome == null ? "" : nome;
+        return n.substring(n.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+    }
+
+    private static String extensaoPermitida(String nomeOriginal) {
+        String ext = extensao(nomeOriginal);
+        if (!TIPOS_PERMITIDOS.containsKey(ext)) {
+            throw new IllegalArgumentException("Envie um arquivo PDF, JPG ou PNG.");
+        }
+        return ext;
+    }
+
+    /** Nome informado (ou o do arquivo), sempre com a extensão do conteúdo. */
+    private static String nomeDeExibicao(String informado, String alternativa, String extensao) {
+        String nome = ArmazenamentoArquivos.nomeSeguro(
+                informado == null || informado.isBlank() ? alternativa : informado);
+        return extensao(nome).equals(extensao) ? nome : nome + "." + extensao;
     }
 
     public List<DocumentoPDFDTO> listarTodos() {
@@ -114,7 +179,7 @@ public class DocumentoPDFService {
     }
 
     private String calcularStatus(LocalDate dataExpiracao) {
-        if (dataExpiracao == null) return "indefinido";
+        if (dataExpiracao == null) return "ativo";
         LocalDate hoje = LocalDate.now();
         if (dataExpiracao.isBefore(hoje)) {
             return "expirado";
@@ -131,6 +196,9 @@ public class DocumentoPDFService {
         dto.setNomeArquivo(doc.getNomeArquivo());
         dto.setCaminhoArquivo(doc.getCaminhoArquivo());
         dto.setDataExpiracao(doc.getDataExpiracao());
+        dto.setTipo(doc.getTipo());
+        dto.setDataDocumento(doc.getDataDocumento());
+        dto.setObservacoes(doc.getObservacoes());
         dto.setDataUpload(doc.getDataUpload());
         dto.setStatus(doc.getStatus());
 
@@ -178,13 +246,15 @@ public class DocumentoPDFService {
     }
 
     public ResponseEntity<Resource> abrirDocumentoComoResource(Long id) {
-        DocumentoPDF doc = documentoRepository.findById(id).orElseThrow();
+        DocumentoPDF doc = buscar(id);
         Path path = Paths.get(doc.getCaminhoArquivo());
         Resource resource = new FileSystemResource(path);
 
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + doc.getNomeArquivo() + "\"")
-                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline()
+                        .filename(doc.getNomeArquivo(), StandardCharsets.UTF_8).build().toString())
+                .contentType(TIPOS_PERMITIDOS.getOrDefault(extensao(doc.getCaminhoArquivo()),
+                        MediaType.APPLICATION_OCTET_STREAM))
                 .body(resource);
     }
 

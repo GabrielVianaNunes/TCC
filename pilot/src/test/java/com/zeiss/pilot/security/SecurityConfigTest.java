@@ -307,8 +307,8 @@ class SecurityConfigTest {
     }
 
     @Test
-    @WithMockUser(roles = "GESTOR")
-    void uploadDocumentoGeralSemRoleAdminRetorna403() throws Exception {
+    @WithMockUser(roles = "TECNICO")
+    void uploadDocumentoGeralSemGestaoRetorna403() throws Exception {
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .multipart("/api/documentos/upload")
                         .file(new org.springframework.mock.web.MockMultipartFile(
@@ -328,8 +328,8 @@ class SecurityConfigTest {
     }
 
     @Test
-    @WithMockUser(roles = "GESTOR")
-    void removerDocumentoGeralSemRoleAdminRetorna403() throws Exception {
+    @WithMockUser(roles = "TECNICO")
+    void removerDocumentoGeralSemGestaoRetorna403() throws Exception {
         mockMvc.perform(delete("/api/documentos/1").with(csrf()))
                 .andExpect(status().isForbidden());
     }
