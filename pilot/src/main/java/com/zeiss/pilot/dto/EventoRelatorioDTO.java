@@ -1,5 +1,6 @@
 package com.zeiss.pilot.dto;
 
+import java.util.List;
 import java.util.Map;
 
 public class EventoRelatorioDTO {
@@ -7,16 +8,19 @@ public class EventoRelatorioDTO {
     private double adesaoMedia;
     private Map<String, Long> distribuicaoMensal; // Mês -> Quantidade de eventos
     private Map<String, Double> adesaoMensal; // Mês -> Presença média (%); só meses com convidados
+    private List<Integer> anos; // Anos que têm evento, do mais recente para o mais antigo
 
     // Construtor padrão
     public EventoRelatorioDTO() {}
 
     public EventoRelatorioDTO(long totalEventos, double adesaoMedia, Map<String, Long> distribuicaoMensal,
-                              Map<String, Double> adesaoMensal) {
+                              Map<String, Double> adesaoMensal,
+                              List<Integer> anos) {
         this.totalEventos = totalEventos;
         this.adesaoMedia = adesaoMedia;
         this.distribuicaoMensal = distribuicaoMensal;
         this.adesaoMensal = adesaoMensal;
+        this.anos = anos;
     }
 
     public long getTotalEventos() {
@@ -49,5 +53,13 @@ public class EventoRelatorioDTO {
 
     public void setAdesaoMensal(Map<String, Double> adesaoMensal) {
         this.adesaoMensal = adesaoMensal;
+    }
+
+    public List<Integer> getAnos() {
+        return anos;
+    }
+
+    public void setAnos(List<Integer> anos) {
+        this.anos = anos;
     }
 }

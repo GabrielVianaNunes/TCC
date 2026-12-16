@@ -1,7 +1,7 @@
 /**
  * dashboardEventos.js — Dashboard de Eventos
- * Endpoint: GET /eventos/relatorios
- * Response: { totalEventos, adesaoMedia, distribuicaoMensal: { JANUARY: n, ... }, adesaoMensal: { JANUARY: pct, ... } }
+ * Endpoint: GET /api/eventos/relatorios?ano=AAAA
+ * Response: { totalEventos, adesaoMedia, distribuicaoMensal: { JANUARY: n, ... }, adesaoMensal: { JANUARY: pct, ... }, anos: [AAAA] }
  */
 (function () {
   'use strict';
@@ -21,6 +21,8 @@
       full:  new Date(2000, i, 1).toLocaleString(lang, { month: 'long' }),
     }));
   }
+
+  let selectedYear = new Date().getFullYear();
 
   // ─── Helpers ──────────────────────────────────────────────────────────────
   function cssVar(name) {
@@ -43,7 +45,7 @@
 
     setEl('kpiTotalEventos', total || 0);
 
-    const adesao = typeof adesaoMedia === 'number' ? adesaoMedia.toFixed(1).replace('.', ',') + '%' : (adesaoMedia || '—');
+    const adesao = !total ? '—' : typeof adesaoMedia === 'number' ? adesaoMedia.toFixed(1).replace('.', ',') + '%' : (adesaoMedia || '—');
     setEl('kpiAdesaoMedia', adesao);
 
     const best = months.reduce((b, d) => d.count > b.count ? d : b, months[0]);
@@ -176,10 +178,24 @@
     });
   }
 
+  // ─── Year selector ────────────────────────────────────────────────────────
+  function buildYearSelector(anos) {
+    const sel = document.getElementById('filtroAno');
+    if (!sel) return;
+    // O ano selecionado sempre aparece, mesmo que ainda não tenha evento
+    const years = [...new Set([selectedYear, ...anos])].sort((a, b) => b - a);
+    sel.innerHTML = years.map(yr => `<option value="${yr}"${yr === selectedYear ? ' selected' : ''}>${yr}</option>`).join('');
+    sel.onchange = () => {
+      selectedYear = parseInt(sel.value, 10);
+      init();
+    };
+  }
+
   // ─── Boot ─────────────────────────────────────────────────────────────────
   async function init() {
     try {
-      const data = await Api.get('/api/eventos/relatorios');
+      const data = await Api.get(`/api/eventos/relatorios?ano=${selectedYear}`);
+      buildYearSelector(data.anos || []);
       const months = buildMonths(data.distribuicaoMensal);
 
       renderKPIs(data.totalEventos, data.adesaoMedia, months);

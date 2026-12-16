@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.zeiss.pilot.dto.ClienteReceitaDTO;
@@ -28,8 +29,8 @@ public class RelatorioController {
     }
 
     @GetMapping("/eventos/relatorios")
-    public ResponseEntity<EventoRelatorioDTO> getRelatoriosEventos() {
-        return ResponseEntity.ok(eventoService.getRelatoriosEventos());
+    public ResponseEntity<EventoRelatorioDTO> getRelatoriosEventos(@RequestParam(required = false) Integer ano) {
+        return ResponseEntity.ok(eventoService.getRelatoriosEventos(ano));
     }
 
     @GetMapping("/servicos/relatorio-servicos/api")
