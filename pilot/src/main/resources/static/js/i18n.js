@@ -1043,6 +1043,7 @@
     'Distribuição Mensal':                        { 'pt-BR':'Distribuição Mensal',                        'en':'Monthly Distribution',                          'de':'Monatliche Verteilung'                             },
     'Presença':                                   { 'pt-BR':'Presença',                                   'en':'Attendance',                                    'de':'Teilnahme'                                         },
     'Não foi possível carregar os scanners.':      { 'pt-BR':'Não foi possível carregar os scanners.',      'en':'Could not load the scanners.',                  'de':'Die Scanner konnten nicht geladen werden.'         },
+    'Não foi possível enviar sua avaliação. Verifique a conexão e tente novamente.': { 'pt-BR':'Não foi possível enviar sua avaliação. Verifique a conexão e tente novamente.', 'en':'We could not send your review. Check your connection and try again.', 'de':'Ihre Bewertung konnte nicht gesendet werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.' },
     'Proporção de eventos por mês':               { 'pt-BR':'Proporção de eventos por mês',               'en':'Proportion of events per month',                'de':'Anteil der Veranstaltungen pro Monat'               },
     'Detalhamento por Mês':                       { 'pt-BR':'Detalhamento por Mês',                       'en':'Breakdown by Month',                            'de':'Aufschlüsselung nach Monat'                        },
 
